@@ -44,4 +44,4 @@ Video Feed Filter is an independent project and is not affiliated with, endorsed
 
 ## Contact
 
-Questions about this policy: **<your-email@example.com>** (replace with your contact address before publishing).
+Questions about this policy: **<akshath0703@gmail.com>** .
