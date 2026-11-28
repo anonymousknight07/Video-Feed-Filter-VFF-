@@ -70,6 +70,10 @@
           // subscriptions / channel grids
           "yt-lockup-view-model",
           // newer lockup layout
+          "ytd-post-renderer",
+          // community posts ("Latest YouTube posts" shelf) - UNVERIFIED
+          "ytd-backstage-post-thread-renderer",
+          // posts on a channel's Posts tab - UNVERIFIED
           // m.youtube.com (mobile web) - UNVERIFIED guesses
           "ytm-rich-item-renderer",
           "ytm-video-with-context-renderer",
@@ -83,6 +87,9 @@
           "yt-lockup-metadata-view-model h3",
           "a[href*='/watch'][title]",
           "a[href*='/watch'][aria-label]",
+          '[id="home-content-text"]',
+          // community post body (unverified)
+          '[id="content-text"]',
           ".media-item-headline",
           // mobile (unverified)
           ".compact-media-item-headline",
@@ -90,6 +97,8 @@
         ],
         /** Specific sub-elements first: ytd-channel-name also holds a duplicate tooltip text. */
         channel: [
+          '[id="author-text"]',
+          // community post author (unverified)
           "ytd-channel-name yt-formatted-string a",
           'ytd-channel-name [id="text"]',
           "ytd-channel-name a",

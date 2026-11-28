@@ -36,6 +36,15 @@ describe('youtube adapter: extract', () => {
     expect(adapter.extract(card)).toEqual({ title: 'GTA-VI Trailer 2', channel: 'Rockstar Fans' });
   });
 
+  it('community post: body text is the title, author is the channel', () => {
+    const cards = adapter.findCards(mount('post-card.html'));
+    expect(cards).toHaveLength(1);
+    expect(adapter.extract(cards[0]!)).toEqual({
+      title: 'Denis Villeneuve was deeply disappointed by AVENGERS: DOOMSDAY sharing a release date',
+      channel: 'Movie Fan',
+    });
+  });
+
   it('card without a channel returns channel: null', () => {
     const card = adapter.findCards(mount('no-channel-card.html'))[0]!;
     expect(adapter.extract(card)).toEqual({ title: 'Weekend Vlog', channel: null });
