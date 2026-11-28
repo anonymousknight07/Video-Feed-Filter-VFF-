@@ -1,0 +1,20 @@
+import type { CardText, Verdict } from '../core/types';
+
+/** The six questions an adapter answers for one website (guide Part 4.1). */
+export interface PlatformAdapter {
+  readonly name: string;
+  /** Which URLs do I support? */
+  matches(url: { hostname: string }): boolean;
+  /** Long-lived element containing all cards, or null if not on the page yet. */
+  getFeedRoot(): Element | null;
+  /** Is this element a video card? */
+  isCard(el: Element): boolean;
+  /** Outermost cards at or inside `root`, plus the card containing `root` itself. */
+  findCards(root: ParentNode | Element): Element[];
+  /** { title, channel } for a card, or null when neither can be read. */
+  extract(card: Element): CardText | null;
+  /** Hide, blur or restore a card. */
+  apply(card: Element, verdict: Verdict): void;
+  /** Subscribe to in-site navigation. Returns an unsubscribe function. */
+  onNavigate(callback: () => void): () => void;
+}

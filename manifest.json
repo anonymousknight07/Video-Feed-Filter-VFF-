@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Video Feed Filter",
+  "version": "0.1.0",
+  "description": "Hide or blur videos by keyword, or show only the topics you care about.",
+  "minimum_chrome_version": "120",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "Video Feed Filter"
+  },
+  "background": {
+    "service_worker": "background/index.js"
+  },
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["content/index.js"],
+      "css": ["content/styles.css"],
+      "run_at": "document_start"
+    }
+  ]
+}

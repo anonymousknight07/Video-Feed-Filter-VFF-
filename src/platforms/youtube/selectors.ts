@@ -1,0 +1,40 @@
+/**
+ * ALL YouTube-specific strings live in this file.
+ *
+ * YouTube publishes no DOM contract. Everything below is a hypothesis taken from markup seen
+ * at various times; each entry MUST be re-verified in DevTools (guide Phase 6) and the date
+ * updated. When the health check warns "no cards found", fix this file and the fixtures.
+ *
+ * Last verified in DevTools: NOT YET (initial values from the development guide, Nov 2026).
+ */
+export const SELECTORS = {
+  /** Video cards. Several markup generations coexist, so this is a list. */
+  card: [
+    'ytd-rich-item-renderer', // home grid
+    'ytd-video-renderer', // search results
+    'ytd-compact-video-renderer', // watch-page sidebar
+    'ytd-grid-video-renderer', // subscriptions / channel grids
+    'yt-lockup-view-model', // newer lockup layout
+  ],
+  /** Tried in order; the first element with readable text wins. */
+  title: [
+    '[id="video-title"]', // attribute form: ids repeat on every card, and #id scoping is unreliable
+    '.yt-lockup-metadata-view-model-wiz__title',
+    'yt-lockup-metadata-view-model h3',
+    "a[href*='/watch'][title]",
+    "a[href*='/watch'][aria-label]",
+  ],
+  /** Specific sub-elements first: ytd-channel-name also holds a duplicate tooltip text. */
+  channel: [
+    'ytd-channel-name yt-formatted-string a',
+    'ytd-channel-name [id="text"]',
+    'ytd-channel-name a',
+    'ytd-channel-name',
+    '.yt-content-metadata-view-model-wiz__metadata-text',
+    "a[href^='/@']",
+  ],
+  /** Long-lived page container; the observer attaches here. */
+  feedRoot: ['ytd-page-manager'],
+} as const;
+
+export const CARD_SELECTOR = SELECTORS.card.join(',');

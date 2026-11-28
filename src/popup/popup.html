@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Video Feed Filter</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Video Feed Filter</h1>
+      <label class="switch" for="masterToggle">
+        <input type="checkbox" id="masterToggle" role="switch" />
+        <span class="track" aria-hidden="true"></span>
+        <span class="switch-label">Enabled</span>
+      </label>
+    </header>
+
+    <div id="banner" class="banner" role="alert" hidden></div>
+
+    <section class="modes" aria-label="Mode">
+      <label class="mode mode-block" for="blockToggle">
+        <input type="checkbox" id="blockToggle" role="switch" />
+        <span>Block Mode</span>
+        <small>Hide what matches</small>
+      </label>
+      <label class="mode mode-focus" for="focusToggle">
+        <input type="checkbox" id="focusToggle" role="switch" />
+        <span>Focus Mode</span>
+        <small>Show only what matches</small>
+      </label>
+    </section>
+
+    <form id="addForm" autocomplete="off">
+      <label for="keywordInput" id="inputLabel">Words to block</label>
+      <div class="row">
+        <input id="keywordInput" type="text" maxlength="200" placeholder="e.g. Avengers Doomsday" />
+        <button type="submit" id="addButton">Add</button>
+      </div>
+      <p id="error" class="error" aria-live="polite"></p>
+    </form>
+
+    <ul id="keywordList" class="list"></ul>
+    <p id="emptyState" class="empty" hidden></p>
+    <div id="undoBar" class="undo" hidden>
+      <span id="undoText"></span>
+      <button type="button" id="undoButton">Undo</button>
+    </div>
+
+    <section class="options">
+      <label for="actionSelect">When matched</label>
+      <select id="actionSelect">
+        <option value="hide">Hide</option>
+        <option value="blur">Blur (with Show button)</option>
+      </select>
+      <label for="matchSelect">Match</label>
+      <select id="matchSelect">
+        <option value="phrase">Whole phrase</option>
+        <option value="word">Whole word</option>
+        <option value="substring">Contains anywhere</option>
+      </select>
+    </section>
+
+    <footer>
+      <p id="status" class="status" aria-live="polite">
+        <span id="statusDot" class="dot" aria-hidden="true"></span>
+        <span id="statusText"></span>
+      </p>
+      <p id="pageNote" class="note" hidden></p>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

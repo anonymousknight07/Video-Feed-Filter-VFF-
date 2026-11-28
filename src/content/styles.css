@@ -1,0 +1,38 @@
+/* Hidden: remove from layout so the grid reflows (visibility:hidden would leave a gap). */
+[data-vff-state="hide"] {
+  display: none !important;
+}
+
+/* Blur: obscure everything in the card but keep the grid stable. */
+[data-vff-state="blur"]:not([data-vff-revealed]) {
+  position: relative;
+}
+
+[data-vff-state="blur"]:not([data-vff-revealed]) > :not([data-vff-ui]) {
+  filter: blur(18px);
+  pointer-events: none;
+  user-select: none;
+}
+
+.vff-reveal-btn {
+  position: absolute;
+  inset: auto 8px 8px auto;
+  z-index: 10;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: #1a73e8;
+  color: #fff;
+  font: 500 13px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.vff-reveal-btn:hover {
+  background: #1557b0;
+}
+
+.vff-reveal-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #1a73e8;
+}
