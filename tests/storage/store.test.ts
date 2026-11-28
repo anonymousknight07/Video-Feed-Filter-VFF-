@@ -3,6 +3,8 @@ import { STORAGE_KEY } from '../../src/shared/constants';
 import { DEFAULTS } from '../../src/storage/defaults';
 import { sanitizeSettings } from '../../src/storage/schema';
 import {
+  addChannel,
+  removeChannel,
   addRule,
   getSettings,
   initializeOnInstall,
@@ -117,6 +119,23 @@ describe('store', () => {
     });
     expect(s.blockRules).toHaveLength(1);
     expect(s.blockRules[0]).toMatchObject({ id: 'a', normalized: 'good', match: 'phrase', enabled: false });
+  });
+});
+
+describe('blocked channels', () => {
+  it('adds, dedupes (normalised) and removes channels', async () => {
+    expect((await addChannel('  ONE   Media ')).ok).toBe(true);
+    expect(await addChannel('one media')).toEqual({ ok: false, reason: 'duplicate' });
+    expect(await addChannel('   ')).toEqual({ ok: false, reason: 'empty' });
+    await addChannel('T-Series');
+    expect((await getSettings()).blockedChannels).toEqual(['T-Series', 'ONE Media']);
+    await removeChannel('ONE Media');
+    expect((await getSettings()).blockedChannels).toEqual(['T-Series']);
+  });
+
+  it('drops empty and duplicate channel entries from stored data', () => {
+    const s = sanitizeSettings({ blockedChannels: ['A', 'a', '!!!', 7, 'B'] });
+    expect(s.blockedChannels).toEqual(['A', 'B']);
   });
 });
 

@@ -47,6 +47,20 @@
       <button type="button" id="undoButton">Undo</button>
     </div>
 
+    <section class="channels" id="channelSection">
+      <form id="channelForm" autocomplete="off">
+        <label for="channelInput">Channels to block</label>
+        <div class="row">
+          <input id="channelInput" type="text" maxlength="200" placeholder="Exact channel name" />
+          <button type="submit">Add</button>
+        </div>
+        <p id="channelError" class="error" aria-live="polite"></p>
+      </form>
+      <button type="button" id="blockThisChannel" class="quick" hidden></button>
+      <ul id="channelList" class="list"></ul>
+      <p id="channelEmpty" class="empty">No blocked channels. Type a channel's exact name, or open one of its videos and use the button here.</p>
+    </section>
+
     <label class="shorts" for="shortsToggle">
       <input type="checkbox" id="shortsToggle" />
       <span>Block YouTube Shorts</span>

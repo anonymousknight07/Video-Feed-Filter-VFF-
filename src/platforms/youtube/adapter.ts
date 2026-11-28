@@ -133,5 +133,23 @@ export const youtubeAdapter: PlatformAdapter = {
     }
   },
 
+  findWatchPlayer() {
+    if (location.pathname !== '/watch') return null;
+    for (const selector of SELECTORS.watchPlayer) {
+      const el = document.querySelector(selector);
+      if (el) return el;
+    }
+    return null;
+  },
+
+  extractWatch(): CardText | null {
+    if (location.pathname !== '/watch') return null;
+    const root = document.documentElement;
+    const title = firstText(root, SELECTORS.watchTitle);
+    const channel = firstText(root, SELECTORS.watchChannel);
+    if (title === null && channel === null) return null;
+    return { title: title ?? '', channel };
+  },
+
   onNavigate,
 };

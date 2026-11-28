@@ -56,9 +56,20 @@ function sanitizeRules(raw: unknown, fallbackMatch: MatchStrategy): Rule[] {
   return out;
 }
 
+/** Channel names: keep the typed text, drop empties and duplicates (compared normalised). */
 function sanitizeStrings(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((s): s is string => typeof s === 'string' && s.length <= MAX_RULE_LENGTH).slice(0, MAX_RULES);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const s of raw) {
+    if (out.length >= MAX_RULES) break;
+    if (typeof s !== 'string' || s.length > MAX_RULE_LENGTH) continue;
+    const n = normalize(s);
+    if (n === '' || seen.has(n)) continue;
+    seen.add(n);
+    out.push(s);
+  }
+  return out;
 }
 
 /** Merge with defaults and drop any field of the wrong type. Never throws. */

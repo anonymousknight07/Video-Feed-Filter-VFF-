@@ -1,9 +1,10 @@
-import { isMessage, type StatusResponse } from '../shared/messages';
+import { isMessage, type ChannelResponse, type StatusResponse } from '../shared/messages';
 import { pickAdapter } from '../platforms';
 import { getSettings, subscribe } from '../storage/store';
 import { buildContext } from './context';
 import { createFeedObserver } from './observer';
 import { createPipeline } from './pipeline';
+import { createWatchGuard } from './watch';
 import { redirectShortsPage, setShortsAttribute, shortsEnabled } from './shorts';
 
 function domReady(): Promise<void> {
@@ -26,6 +27,7 @@ async function main(): Promise<void> {
   setShortsAttribute(blockShorts);
   redirectShortsPage(blockShorts);
   const pipeline = createPipeline(adapter, buildContext(settings));
+  const watchGuard = createWatchGuard(adapter, buildContext(settings));
 
   await domReady();
   pipeline.rescanAll();
@@ -41,20 +43,34 @@ async function main(): Promise<void> {
     observer.reattach();
     redirectShortsPage(blockShorts);
     pipeline.rescanAll();
+    watchGuard.check();
   });
 
   subscribe((next) => {
     blockShorts = shortsEnabled(next);
     setShortsAttribute(blockShorts);
     redirectShortsPage(blockShorts);
-    pipeline.setContext(buildContext(next));
+    const ctx = buildContext(next);
+    pipeline.setContext(ctx);
+    watchGuard.setContext(ctx);
     pipeline.rescanAll();
+    watchGuard.check();
   });
+
+  // The video title can appear after navigation events fire, so keep checking lightly.
+  watchGuard.check();
+  window.setInterval(() => watchGuard.check(), 800);
 
   // The popup asks for the hidden count. Only our own extension may talk to us.
   chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
     if (sender.id !== chrome.runtime.id) return;
     if (!isMessage(message)) return;
+    if (message.type === 'VFF_GET_CHANNEL') {
+      const channel = adapter.extractWatch?.()?.channel ?? null;
+      const reply: ChannelResponse = { type: 'VFF_CHANNEL', channel: channel && channel.length <= 200 ? channel : null };
+      sendResponse(reply);
+      return;
+    }
     const response: StatusResponse = { type: 'VFF_STATUS', hidden: pipeline.hiddenCount() };
     sendResponse(response);
   });

@@ -76,6 +76,28 @@ describe('pipeline: block and focus modes (10 fake cards)', () => {
     expect(p.hiddenCount()).toBe(0);
   });
 
+  it('blocked channels are hidden by exact name, regardless of title', () => {
+    document.body.innerHTML = card('Cooking', 'ONE Media') + card('Cooking', 'ONE Media Fans') + card('Cooking', 'Other');
+    const p = createPipeline(youtubeAdapter, buildContext(settings({ mode: 'block', blockedChannels: ['one media'] })));
+    p.rescanAll();
+    flush();
+    expect(states()).toEqual(['hide', undefined, undefined]);
+  });
+
+  it('blocked channels can be blurred and unblocked live', () => {
+    document.body.innerHTML = card('Cooking', 'ONE Media');
+    const base = { mode: 'block' as const, action: 'blur' as const, blockedChannels: ['ONE Media'] };
+    const p = createPipeline(youtubeAdapter, buildContext(settings(base)));
+    p.rescanAll();
+    flush();
+    expect(states()).toEqual(['blur']);
+    p.setContext(buildContext(settings({ ...base, blockedChannels: [], rulesVersion: 1 })));
+    p.rescanAll();
+    flush();
+    expect(states()).toEqual([undefined]);
+    expect(document.querySelectorAll('[data-vff-ui]')).toHaveLength(0);
+  });
+
   it('master switch off hides nothing even with rules', () => {
     const p = createPipeline(
       youtubeAdapter,

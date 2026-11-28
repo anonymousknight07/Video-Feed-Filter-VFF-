@@ -115,7 +115,17 @@
   }
   function sanitizeStrings(raw) {
     if (!Array.isArray(raw)) return [];
-    return raw.filter((s) => typeof s === "string" && s.length <= MAX_RULE_LENGTH).slice(0, MAX_RULES);
+    const out = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const s of raw) {
+      if (out.length >= MAX_RULES) break;
+      if (typeof s !== "string" || s.length > MAX_RULE_LENGTH) continue;
+      const n = normalize(s);
+      if (n === "" || seen.has(n)) continue;
+      seen.add(n);
+      out.push(s);
+    }
+    return out;
   }
   function sanitizeSettings(raw) {
     const o = isRecord(raw) ? raw : {};

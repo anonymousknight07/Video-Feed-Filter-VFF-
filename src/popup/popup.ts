@@ -1,8 +1,11 @@
 import type { Rule } from '../core/types';
-import { isStatusResponse } from '../shared/messages';
+import { normalize } from '../core/normalize';
+import { isChannelResponse, isStatusResponse } from '../shared/messages';
 import { DEFAULTS } from '../storage/defaults';
 import type { RuleKind, Settings } from '../storage/schema';
 import {
+  addChannel,
+  removeChannel,
   addRule,
   getSettings,
   removeRule,
@@ -26,6 +29,13 @@ const els = {
   block: byId<HTMLInputElement>('blockToggle'),
   focus: byId<HTMLInputElement>('focusToggle'),
   shorts: byId<HTMLInputElement>('shortsToggle'),
+  channelSection: byId<HTMLElement>('channelSection'),
+  channelForm: byId<HTMLFormElement>('channelForm'),
+  channelInput: byId<HTMLInputElement>('channelInput'),
+  channelError: byId<HTMLElement>('channelError'),
+  channelList: byId<HTMLUListElement>('channelList'),
+  channelEmpty: byId<HTMLElement>('channelEmpty'),
+  blockThis: byId<HTMLButtonElement>('blockThisChannel'),
   form: byId<HTMLFormElement>('addForm'),
   input: byId<HTMLInputElement>('keywordInput'),
   label: byId<HTMLElement>('inputLabel'),
@@ -58,7 +68,18 @@ const state: {
   hidden: number | null;
   supported: boolean;
   undo: UndoState | null;
-} = { settings: DEFAULTS, error: '', banner: '', hidden: null, supported: true, undo: null };
+  channelError: string;
+  currentChannel: string | null;
+} = {
+  settings: DEFAULTS,
+  error: '',
+  banner: '',
+  hidden: null,
+  supported: true,
+  undo: null,
+  channelError: '',
+  currentChannel: null,
+};
 
 function render(): void {
   const { settings } = state;
@@ -99,6 +120,32 @@ function render(): void {
   els.empty.hidden = rules.length > 0;
   els.empty.textContent = emptyTextFor(kind);
 
+  // Channel blocking belongs to Block Mode (it shares the hide/blur choice).
+  els.channelSection.hidden = kind !== 'block';
+  els.channelError.textContent = state.channelError;
+  els.channelList.replaceChildren(
+    ...settings.blockedChannels.map((name) => {
+      const li = document.createElement('li');
+      const text = document.createElement('span');
+      text.className = 'text';
+      text.textContent = name;
+      text.title = name;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', `Unblock channel ${name}`);
+      remove.addEventListener('click', () => void onRemoveChannel(name));
+      li.append(text, remove);
+      return li;
+    }),
+  );
+  els.channelEmpty.hidden = settings.blockedChannels.length > 0;
+  const current = state.currentChannel;
+  const alreadyBlocked =
+    current !== null && settings.blockedChannels.some((c) => normalize(c) === normalize(current));
+  els.blockThis.hidden = current === null || alreadyBlocked;
+  els.blockThis.textContent = current === null ? '' : `Block this channel: ${current}`;
+
   els.undoBar.hidden = state.undo === null;
   if (state.undo) els.undoText.textContent = `Removed “${state.undo.rule.text}”`;
 
@@ -137,6 +184,29 @@ async function onAdd(): Promise<void> {
   els.input.value = '';
   render();
   els.input.focus();
+  scheduleStatusRefresh();
+}
+
+async function onAddChannel(name: string): Promise<void> {
+  const result = await save(() => addChannel(name));
+  if (!result) return;
+  if (!result.ok) {
+    state.channelError = errorText(result.reason);
+    render();
+    els.channelInput.focus();
+    return;
+  }
+  state.channelError = '';
+  state.settings = result.settings;
+  els.channelInput.value = '';
+  render();
+  scheduleStatusRefresh();
+}
+
+async function onRemoveChannel(name: string): Promise<void> {
+  const next = await save(() => removeChannel(name));
+  if (next) state.settings = next;
+  render();
   scheduleStatusRefresh();
 }
 
@@ -190,9 +260,16 @@ async function refreshPageStatus(): Promise<void> {
     if (!isStatusResponse(response)) throw new Error('bad response');
     state.hidden = response.hidden;
     state.supported = true;
+    try {
+      const reply: unknown = await chrome.tabs.sendMessage(tab.id, { type: 'VFF_GET_CHANNEL' });
+      state.currentChannel = isChannelResponse(reply) ? reply.channel : null;
+    } catch {
+      state.currentChannel = null;
+    }
   } catch {
     state.hidden = null;
     state.supported = false;
+    state.currentChannel = null;
   }
   render();
 }
@@ -228,6 +305,19 @@ els.match.addEventListener('change', () => {
     render();
     scheduleStatusRefresh();
   });
+});
+els.channelForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  void onAddChannel(els.channelInput.value);
+});
+els.channelInput.addEventListener('input', () => {
+  if (state.channelError) {
+    state.channelError = '';
+    els.channelError.textContent = '';
+  }
+});
+els.blockThis.addEventListener('click', () => {
+  if (state.currentChannel !== null) void onAddChannel(state.currentChannel);
 });
 els.undoButton.addEventListener('click', () => void onUndo());
 

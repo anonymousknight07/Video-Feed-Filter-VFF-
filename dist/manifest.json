@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Video Feed Filter",
   "version": "0.1.0",
-  "description": "Hide or blur videos by keyword, or show only the topics you care about.",
+  "description": "Hide or blur YouTube videos, Shorts and posts by keyword, or switch to Focus Mode to see only the topics you care about.",
   "minimum_chrome_version": "120",
   "icons": {
     "16": "icons/icon16.png",
@@ -22,8 +22,7 @@
   "content_scripts": [
     {
       "matches": [
-        "https://www.youtube.com/*",
-        "https://m.youtube.com/*"
+        "https://www.youtube.com/*"
       ],
       "js": [
         "content/index.js"

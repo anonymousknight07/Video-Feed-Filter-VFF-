@@ -47,6 +47,14 @@ export const SELECTORS = {
     'ytm-badge-and-byline-renderer .yt-core-attributed-string', // mobile (unverified)
     'ytm-badge-and-byline-renderer',
   ],
+  /** The video page's main player, title and channel (UNVERIFIED). */
+  watchPlayer: ['ytd-player', '#player'],
+  watchTitle: ['ytd-watch-metadata h1', 'h1.ytd-watch-metadata', '#above-the-fold #title h1'],
+  watchChannel: [
+    'ytd-watch-metadata ytd-channel-name a',
+    'ytd-watch-metadata ytd-channel-name',
+    '#owner ytd-channel-name a',
+  ],
   /** Long-lived page container; the observer attaches here. */
   feedRoot: ['ytd-page-manager', 'ytm-app'],
 } as const;

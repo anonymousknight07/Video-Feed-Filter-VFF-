@@ -15,6 +15,10 @@ export interface PlatformAdapter {
   extract(card: Element): CardText | null;
   /** Hide, blur or restore a card. */
   apply(card: Element, verdict: Verdict): void;
+  /** The main player element on a video page, or null when not on one. Optional per platform. */
+  findWatchPlayer?(): Element | null;
+  /** Title and channel of the video currently open in the player. */
+  extractWatch?(): CardText | null;
   /** Subscribe to in-site navigation. Returns an unsubscribe function. */
   onNavigate(callback: () => void): () => void;
 }

@@ -90,6 +90,33 @@ export async function restoreRule(kind: RuleKind, rule: Rule, index: number): Pr
   });
 }
 
+export type AddChannelResult =
+  | { ok: true; settings: Settings }
+  | { ok: false; reason: 'empty' | 'duplicate' | 'too_long' | 'too_many' };
+
+/** Channels match by exact (normalised) name, so "Tesla" never blocks "Tesla Owners Club". */
+export async function addChannel(name: string): Promise<AddChannelResult> {
+  const trimmed = name.trim().replace(/\s+/g, ' ');
+  const normalized = normalize(trimmed);
+  if (normalized === '') return { ok: false, reason: 'empty' };
+  if (trimmed.length > MAX_RULE_LENGTH) return { ok: false, reason: 'too_long' };
+  const current = await getSettings();
+  if (current.blockedChannels.some((c) => normalize(c) === normalized)) return { ok: false, reason: 'duplicate' };
+  if (current.blockedChannels.length >= MAX_RULES) return { ok: false, reason: 'too_many' };
+  const settings = await write(
+    sanitizeSettings({
+      ...current,
+      blockedChannels: [trimmed, ...current.blockedChannels],
+      rulesVersion: current.rulesVersion + 1,
+    }),
+  );
+  return { ok: true, settings };
+}
+
+export async function removeChannel(name: string): Promise<Settings> {
+  return updateSettings((s) => ({ blockedChannels: s.blockedChannels.filter((c) => c !== name) }));
+}
+
 /** The matching strategy is a single global setting in the MVP, so it applies to every rule. */
 export async function setMatchStrategy(match: Settings['defaultMatch']): Promise<Settings> {
   return updateSettings((s) => ({

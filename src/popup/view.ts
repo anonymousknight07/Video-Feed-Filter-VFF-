@@ -24,7 +24,9 @@ export function statusFor(settings: Settings, hidden: number | null): StatusView
   }
   if (settings.mode === 'block') {
     const n = settings.blockRules.filter((r) => r.enabled).length;
-    return { text: `Block Mode on · ${plural(n, 'keyword', 'keywords')}${suffix}`, dot: 'on' };
+    const channels = settings.blockedChannels.length;
+    const channelText = channels > 0 ? ` · ${plural(channels, 'channel', 'channels')}` : '';
+    return { text: `Block Mode on · ${plural(n, 'keyword', 'keywords')}${channelText}${suffix}`, dot: 'on' };
   }
   const n = settings.focusRules.filter((r) => r.enabled).length;
   if (n === 0) {

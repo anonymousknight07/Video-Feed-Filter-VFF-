@@ -85,7 +85,15 @@ button, input, select { font: inherit; color: inherit; }
 .mode:has(input:checked) span::after { content: " \2713"; }
 .mode:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-#addForm label, .options label { display: block; font-weight: 600; margin-bottom: 4px; }
+.channels { padding-top: 8px; border-top: 1px solid var(--line); margin-bottom: 8px; }
+.quick {
+  width: 100%; min-height: 34px; margin-bottom: 8px; padding: 0 10px; border: 1px dashed var(--accent);
+  border-radius: 6px; background: transparent; color: var(--accent); font-weight: 600; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.quick:hover { background: var(--field); }
+
+#addForm label, .channels label, .options label { display: block; font-weight: 600; margin-bottom: 4px; }
 .row { display: flex; gap: 8px; }
 input[type="text"] {
   flex: 1; min-width: 0; height: 34px; padding: 0 10px;

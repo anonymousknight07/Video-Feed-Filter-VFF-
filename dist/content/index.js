@@ -19,7 +19,9 @@
 
   // src/shared/messages.ts
   function isMessage(x) {
-    return typeof x === "object" && x !== null && x.type === "VFF_GET_STATUS";
+    if (typeof x !== "object" || x === null) return false;
+    const type = x.type;
+    return type === "VFF_GET_STATUS" || type === "VFF_GET_CHANNEL";
   }
   var init_messages = __esm({
     "src/shared/messages.ts"() {
@@ -108,6 +110,14 @@
           "ytm-badge-and-byline-renderer .yt-core-attributed-string",
           // mobile (unverified)
           "ytm-badge-and-byline-renderer"
+        ],
+        /** The video page's main player, title and channel (UNVERIFIED). */
+        watchPlayer: ["ytd-player", "#player"],
+        watchTitle: ["ytd-watch-metadata h1", "h1.ytd-watch-metadata", "#above-the-fold #title h1"],
+        watchChannel: [
+          "ytd-watch-metadata ytd-channel-name a",
+          "ytd-watch-metadata ytd-channel-name",
+          "#owner ytd-channel-name a"
         ],
         /** Long-lived page container; the observer attaches here. */
         feedRoot: ["ytd-page-manager", "ytm-app"]
@@ -232,6 +242,22 @@
             addRevealButton(card);
           }
         },
+        findWatchPlayer() {
+          if (location.pathname !== "/watch") return null;
+          for (const selector of SELECTORS.watchPlayer) {
+            const el = document.querySelector(selector);
+            if (el) return el;
+          }
+          return null;
+        },
+        extractWatch() {
+          if (location.pathname !== "/watch") return null;
+          const root = document.documentElement;
+          const title = firstText(root, SELECTORS.watchTitle);
+          const channel = firstText(root, SELECTORS.watchChannel);
+          if (title === null && channel === null) return null;
+          return { title: title ?? "", channel };
+        },
         onNavigate
       };
     }
@@ -339,7 +365,17 @@
   }
   function sanitizeStrings(raw) {
     if (!Array.isArray(raw)) return [];
-    return raw.filter((s) => typeof s === "string" && s.length <= MAX_RULE_LENGTH).slice(0, MAX_RULES);
+    const out = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const s of raw) {
+      if (out.length >= MAX_RULES) break;
+      if (typeof s !== "string" || s.length > MAX_RULE_LENGTH) continue;
+      const n = normalize(s);
+      if (n === "" || seen.has(n)) continue;
+      seen.add(n);
+      out.push(s);
+    }
+    return out;
   }
   function sanitizeSettings(raw) {
     const o = isRecord(raw) ? raw : {};
@@ -652,6 +688,87 @@
     }
   });
 
+  // src/content/watch.ts
+  function createWatchGuard(adapter, initial) {
+    let ctx = initial;
+    let blocking = false;
+    let revealedKey = null;
+    let current = null;
+    const pauseAll = () => {
+      document.querySelectorAll("video").forEach((v) => {
+        if (!v.paused) v.pause();
+      });
+    };
+    document.addEventListener(
+      "play",
+      () => {
+        if (blocking) pauseAll();
+      },
+      true
+    );
+    function clear() {
+      blocking = false;
+      if (!current) return;
+      current.player.removeAttribute("data-vff-player");
+      current.cover.remove();
+      current = null;
+    }
+    function block(player, verdict, key) {
+      if (current && current.player !== player) clear();
+      blocking = true;
+      pauseAll();
+      player.setAttribute("data-vff-player", verdict);
+      if (current) return;
+      const cover = document.createElement("div");
+      cover.className = "vff-player-cover";
+      cover.setAttribute(UI_ATTR2, "");
+      const message = document.createElement("p");
+      message.textContent = "Blocked by Video Feed Filter";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "vff-reveal-btn";
+      button.textContent = "Show video";
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        revealedKey = key;
+        clear();
+      });
+      cover.append(message, button);
+      player.appendChild(cover);
+      current = { player, cover };
+    }
+    function check() {
+      const player = adapter.findWatchPlayer?.() ?? null;
+      const text = adapter.extractWatch?.() ?? null;
+      if (!player || !text || ctx.mode !== "block") {
+        clear();
+        return;
+      }
+      const key = `${text.title}|${text.channel ?? ""}`;
+      const verdict = decide(ctx, text);
+      if (verdict === "show" || key === revealedKey) {
+        clear();
+        return;
+      }
+      block(player, verdict, key);
+    }
+    return {
+      setContext(next) {
+        ctx = next;
+      },
+      check
+    };
+  }
+  var UI_ATTR2;
+  var init_watch = __esm({
+    "src/content/watch.ts"() {
+      "use strict";
+      init_decide();
+      UI_ATTR2 = "data-vff-ui";
+    }
+  });
+
   // src/content/shorts.ts
   function shortsEnabled(settings) {
     return settings.enabled && settings.blockShorts;
@@ -682,6 +799,7 @@
       init_context();
       init_observer();
       init_pipeline();
+      init_watch();
       init_shorts();
       function domReady() {
         if (document.readyState !== "loading") return Promise.resolve();
@@ -699,6 +817,7 @@
         setShortsAttribute(blockShorts);
         redirectShortsPage(blockShorts);
         const pipeline = createPipeline(adapter, buildContext(settings));
+        const watchGuard = createWatchGuard(adapter, buildContext(settings));
         await domReady();
         pipeline.rescanAll();
         const observer = createFeedObserver(
@@ -711,17 +830,29 @@
           observer.reattach();
           redirectShortsPage(blockShorts);
           pipeline.rescanAll();
+          watchGuard.check();
         });
         subscribe((next) => {
           blockShorts = shortsEnabled(next);
           setShortsAttribute(blockShorts);
           redirectShortsPage(blockShorts);
-          pipeline.setContext(buildContext(next));
+          const ctx = buildContext(next);
+          pipeline.setContext(ctx);
+          watchGuard.setContext(ctx);
           pipeline.rescanAll();
+          watchGuard.check();
         });
+        watchGuard.check();
+        window.setInterval(() => watchGuard.check(), 800);
         chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           if (sender.id !== chrome.runtime.id) return;
           if (!isMessage(message)) return;
+          if (message.type === "VFF_GET_CHANNEL") {
+            const channel = adapter.extractWatch?.()?.channel ?? null;
+            const reply = { type: "VFF_CHANNEL", channel: channel && channel.length <= 200 ? channel : null };
+            sendResponse(reply);
+            return;
+          }
           const response = { type: "VFF_STATUS", hidden: pipeline.hiddenCount() };
           sendResponse(response);
         });
