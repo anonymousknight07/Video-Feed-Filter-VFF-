@@ -4,6 +4,7 @@ import type { Settings } from './schema';
 export const DEFAULTS: Settings = {
   schemaVersion: SCHEMA_VERSION,
   enabled: true,
+  blockShorts: false,
   mode: 'off',
   action: 'hide',
   defaultMatch: 'phrase',

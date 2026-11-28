@@ -25,6 +25,7 @@ const els = {
   master: byId<HTMLInputElement>('masterToggle'),
   block: byId<HTMLInputElement>('blockToggle'),
   focus: byId<HTMLInputElement>('focusToggle'),
+  shorts: byId<HTMLInputElement>('shortsToggle'),
   form: byId<HTMLFormElement>('addForm'),
   input: byId<HTMLInputElement>('keywordInput'),
   label: byId<HTMLElement>('inputLabel'),
@@ -69,6 +70,7 @@ function render(): void {
   els.master.checked = settings.enabled;
   els.block.checked = settings.mode === 'block';
   els.focus.checked = settings.mode === 'focus';
+  els.shorts.checked = settings.blockShorts;
   els.action.value = settings.action;
   els.match.value = settings.defaultMatch;
 
@@ -216,6 +218,7 @@ els.master.addEventListener('change', () => void change({ enabled: els.master.ch
 // Modes are mutually exclusive: switching one on switches the other off.
 els.block.addEventListener('change', () => void change({ mode: els.block.checked ? 'block' : 'off' }));
 els.focus.addEventListener('change', () => void change({ mode: els.focus.checked ? 'focus' : 'off' }));
+els.shorts.addEventListener('change', () => void change({ blockShorts: els.shorts.checked }));
 els.action.addEventListener('change', () => void change({ action: els.action.value === 'blur' ? 'blur' : 'hide' }));
 els.match.addEventListener('change', () => {
   const v = els.match.value;

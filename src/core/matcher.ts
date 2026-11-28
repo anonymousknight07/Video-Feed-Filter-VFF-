@@ -5,7 +5,15 @@ import type { CardText, CompiledRule, MatchResult, NormalizedCard, Rule } from '
 export function compileRule(rule: Pick<Rule, 'id' | 'text' | 'match'>): CompiledRule | null {
   const needle = normalize(rule.text);
   if (needle === '') return null;
-  return { id: rule.id, needle, padded: ` ${needle} `, match: rule.match };
+  const joined = needle.includes(' ') ? needle.replace(/ /g, '') : null;
+  return {
+    id: rule.id,
+    needle,
+    padded: ` ${needle} `,
+    joined,
+    paddedJoined: joined === null ? null : ` ${joined} `,
+    match: rule.match,
+  };
 }
 
 export function compileRules(rules: readonly Rule[]): CompiledRule[] {
@@ -23,8 +31,11 @@ export function compileRules(rules: readonly Rule[]): CompiledRule[] {
  * "word" and "phrase" share logic: padding with spaces makes the search token-aware.
  */
 export function matchesRule(rule: CompiledRule, haystack: string): boolean {
-  if (rule.match === 'substring') return haystack.includes(rule.needle);
-  return ` ${haystack} `.includes(rule.padded);
+  if (rule.match === 'substring') {
+    return haystack.includes(rule.needle) || (rule.joined !== null && haystack.includes(rule.joined));
+  }
+  const padded = ` ${haystack} `;
+  return padded.includes(rule.padded) || (rule.paddedJoined !== null && padded.includes(rule.paddedJoined));
 }
 
 export function normalizeCard(card: CardText): NormalizedCard {

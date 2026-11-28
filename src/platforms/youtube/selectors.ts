@@ -15,6 +15,10 @@ export const SELECTORS = {
     'ytd-compact-video-renderer', // watch-page sidebar
     'ytd-grid-video-renderer', // subscriptions / channel grids
     'yt-lockup-view-model', // newer lockup layout
+    // m.youtube.com (mobile web) - UNVERIFIED guesses
+    'ytm-rich-item-renderer',
+    'ytm-video-with-context-renderer',
+    'ytm-compact-video-renderer',
   ],
   /** Tried in order; the first element with readable text wins. */
   title: [
@@ -23,6 +27,9 @@ export const SELECTORS = {
     'yt-lockup-metadata-view-model h3',
     "a[href*='/watch'][title]",
     "a[href*='/watch'][aria-label]",
+    '.media-item-headline', // mobile (unverified)
+    '.compact-media-item-headline',
+    'ytm-media-item h3',
   ],
   /** Specific sub-elements first: ytd-channel-name also holds a duplicate tooltip text. */
   channel: [
@@ -32,9 +39,11 @@ export const SELECTORS = {
     'ytd-channel-name',
     '.yt-content-metadata-view-model-wiz__metadata-text',
     "a[href^='/@']",
+    'ytm-badge-and-byline-renderer .yt-core-attributed-string', // mobile (unverified)
+    'ytm-badge-and-byline-renderer',
   ],
   /** Long-lived page container; the observer attaches here. */
-  feedRoot: ['ytd-page-manager'],
+  feedRoot: ['ytd-page-manager', 'ytm-app'],
 } as const;
 
 export const CARD_SELECTOR = SELECTORS.card.join(',');

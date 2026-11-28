@@ -77,7 +77,7 @@ export const youtubeAdapter: PlatformAdapter = {
   name: 'youtube',
 
   matches(url) {
-    return url.hostname === 'www.youtube.com';
+    return url.hostname === 'www.youtube.com' || url.hostname === 'm.youtube.com';
   },
 
   getFeedRoot() {

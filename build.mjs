@@ -3,12 +3,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const watch = process.argv.includes('--watch');
-const DIST = 'dist';
+const firefox = process.argv.includes('--firefox');
+const DIST = firefox ? 'dist-firefox' : 'dist';
 
 function copyStatic() {
   fs.mkdirSync(path.join(DIST, 'popup'), { recursive: true });
   fs.mkdirSync(path.join(DIST, 'content'), { recursive: true });
-  fs.cpSync('manifest.json', path.join(DIST, 'manifest.json'));
+  const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+  if (firefox) {
+    // Firefox MV3 uses an event page (background.scripts) and needs an add-on id.
+    manifest.background = { scripts: [manifest.background.service_worker] };
+    delete manifest.minimum_chrome_version;
+    manifest.browser_specific_settings = {
+      gecko: { id: 'video-feed-filter@example.invalid', strict_min_version: '121.0' },
+      gecko_android: { strict_min_version: '121.0' },
+    };
+  }
+  fs.writeFileSync(path.join(DIST, 'manifest.json'), JSON.stringify(manifest, null, 2));
   fs.cpSync('src/popup/popup.html', path.join(DIST, 'popup/popup.html'));
   fs.cpSync('src/popup/popup.css', path.join(DIST, 'popup/popup.css'));
   fs.cpSync('src/content/styles.css', path.join(DIST, 'content/styles.css'));
@@ -21,7 +32,7 @@ const options = {
   outdir: DIST,
   bundle: true,
   format: 'iife', // content scripts are classic scripts, so everything is bundled
-  target: 'chrome120',
+  target: firefox ? 'firefox121' : 'chrome120',
   sourcemap: watch,
   logLevel: 'info',
 };

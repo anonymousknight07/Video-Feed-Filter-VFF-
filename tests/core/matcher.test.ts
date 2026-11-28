@@ -33,6 +33,12 @@ describe('matchesRule', () => {
   it('GTA VI variants collapse (T7)', () => {
     expect(hit('GTA VI', 'phrase', 'GTA-VI Trailer 2')).toBe(true);
   });
+  it('matches the spaceless hashtag form as a whole token', () => {
+    expect(hit('avengers doomsday', 'phrase', 'Magneto removes Dr. Doom’s mask #avengersdoomsday')).toBe(true);
+    expect(hit('GTA VI', 'phrase', 'Trailer #GTAVI')).toBe(true);
+    expect(hit('avengers doomsday', 'phrase', 'my avengersdoomsdayfan video')).toBe(false);
+    expect(hit('avengers doomsday', 'substring', 'my avengersdoomsdayfan video')).toBe(true);
+  });
   it('accents (T10)', () => {
     expect(hit('pokemon', 'phrase', 'Pokémon Review')).toBe(true);
   });

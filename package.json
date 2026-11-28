@@ -5,6 +5,7 @@
   "main": "index.js",
  "scripts": {
   "build": "node build.mjs",
+  "build:firefox": "node build.mjs --firefox",
   "watch": "node build.mjs --watch",
   "typecheck": "tsc --noEmit",
   "test": "vitest run"

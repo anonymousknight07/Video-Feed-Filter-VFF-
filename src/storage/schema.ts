@@ -6,6 +6,7 @@ import { DEFAULTS } from './defaults';
 export interface Settings {
   schemaVersion: number;
   enabled: boolean; // master switch
+  blockShorts: boolean; // hide Shorts shelves, cards and nav entries; redirect /shorts/ pages
   mode: Mode;
   action: Action;
   defaultMatch: MatchStrategy;
@@ -67,6 +68,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   return {
     schemaVersion: SCHEMA_VERSION,
     enabled: typeof o.enabled === 'boolean' ? o.enabled : DEFAULTS.enabled,
+    blockShorts: typeof o.blockShorts === 'boolean' ? o.blockShorts : DEFAULTS.blockShorts,
     mode: oneOf(o.mode, MODES, DEFAULTS.mode),
     action: oneOf(o.action, ACTIONS, DEFAULTS.action),
     defaultMatch,

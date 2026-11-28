@@ -28,6 +28,9 @@ export interface CompiledRule {
   id: string;
   needle: string;
   padded: string;
+  /** Multi-word rules also match their spaceless form, as written in hashtags (#avengersdoomsday). */
+  joined: string | null;
+  paddedJoined: string | null;
   match: MatchStrategy;
 }
 

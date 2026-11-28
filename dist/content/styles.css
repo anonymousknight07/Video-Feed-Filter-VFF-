@@ -1,0 +1,61 @@
+/* Hidden: remove from layout so the grid reflows (visibility:hidden would leave a gap). */
+[data-vff-state="hide"] {
+  display: none !important;
+}
+
+/* Blur: obscure everything in the card but keep the grid stable. */
+[data-vff-state="blur"]:not([data-vff-revealed]) {
+  position: relative;
+}
+
+[data-vff-state="blur"]:not([data-vff-revealed]) > :not([data-vff-ui]) {
+  filter: blur(18px);
+  pointer-events: none;
+  user-select: none;
+}
+
+.vff-reveal-btn {
+  position: absolute;
+  inset: auto 8px 8px auto;
+  z-index: 10;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: #1a73e8;
+  color: #fff;
+  font: 500 13px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.vff-reveal-btn:hover {
+  background: #1557b0;
+}
+
+.vff-reveal-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #1a73e8;
+}
+
+/* Block Shorts: the content script sets data-vff-shorts on <html>. Selectors are unverified
+   guesses for desktop and mobile layouts; adjust here when YouTube changes. */
+html[data-vff-shorts] ytd-reel-shelf-renderer,
+html[data-vff-shorts] ytm-reel-shelf-renderer,
+html[data-vff-shorts] ytm-shorts-lockup-view-model,
+html[data-vff-shorts] ytm-shorts-lockup-view-model-v2,
+html[data-vff-shorts] grid-shelf-view-model:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+html[data-vff-shorts] ytd-rich-section-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytd-video-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytd-rich-item-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytd-grid-video-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytd-compact-video-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] yt-lockup-view-model:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytm-video-with-context-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytm-rich-item-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytm-compact-video-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytd-guide-entry-renderer:has(a[title="Shorts"]),
+html[data-vff-shorts] ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+html[data-vff-shorts] ytm-pivot-bar-item-renderer:has(.pivot-shorts) {
+  display: none !important;
+}

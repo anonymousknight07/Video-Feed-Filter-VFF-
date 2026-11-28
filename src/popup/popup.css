@@ -34,7 +34,7 @@ body.mode-focus { --accent: var(--focus); }
 * { box-sizing: border-box; }
 
 body {
-  width: 360px;
+  width: min(360px, 100vw); /* fixed in desktop popups, fluid on mobile browsers */
   margin: 0;
   padding: 12px;
   background: var(--bg);
@@ -121,6 +121,9 @@ body:not(.mode-block):not(.mode-focus) .row button { background: var(--muted); }
   min-height: 32px; padding: 0 10px; border: 0; background: transparent;
   color: var(--accent); font-weight: 600; cursor: pointer;
 }
+
+.shorts { display: flex; align-items: center; gap: 8px; min-height: 32px; margin-bottom: 4px; cursor: pointer; }
+.shorts input { width: 18px; height: 18px; accent-color: var(--block); }
 
 .options {
   display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center;

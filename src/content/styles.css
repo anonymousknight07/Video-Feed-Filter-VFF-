@@ -36,3 +36,26 @@
   outline-offset: 2px;
   box-shadow: 0 0 0 4px #1a73e8;
 }
+
+/* Block Shorts: the content script sets data-vff-shorts on <html>. Selectors are unverified
+   guesses for desktop and mobile layouts; adjust here when YouTube changes. */
+html[data-vff-shorts] ytd-reel-shelf-renderer,
+html[data-vff-shorts] ytm-reel-shelf-renderer,
+html[data-vff-shorts] ytm-shorts-lockup-view-model,
+html[data-vff-shorts] ytm-shorts-lockup-view-model-v2,
+html[data-vff-shorts] grid-shelf-view-model:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+html[data-vff-shorts] ytd-rich-section-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytd-video-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytd-rich-item-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytd-grid-video-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytd-compact-video-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] yt-lockup-view-model:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytm-video-with-context-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytm-rich-item-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytm-compact-video-renderer:has(a[href*="/shorts/"]),
+html[data-vff-shorts] ytd-guide-entry-renderer:has(a[title="Shorts"]),
+html[data-vff-shorts] ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+html[data-vff-shorts] ytm-pivot-bar-item-renderer:has(.pivot-shorts) {
+  display: none !important;
+}

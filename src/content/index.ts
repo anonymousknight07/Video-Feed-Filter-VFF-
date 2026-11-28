@@ -4,6 +4,7 @@ import { getSettings, subscribe } from '../storage/store';
 import { buildContext } from './context';
 import { createFeedObserver } from './observer';
 import { createPipeline } from './pipeline';
+import { redirectShortsPage, setShortsAttribute, shortsEnabled } from './shorts';
 
 function domReady(): Promise<void> {
   if (document.readyState !== 'loading') return Promise.resolve();
@@ -21,6 +22,9 @@ async function main(): Promise<void> {
   if (adapter === null) return;
 
   const settings = await getSettings();
+  let blockShorts = shortsEnabled(settings);
+  setShortsAttribute(blockShorts);
+  redirectShortsPage(blockShorts);
   const pipeline = createPipeline(adapter, buildContext(settings));
 
   await domReady();
@@ -35,10 +39,14 @@ async function main(): Promise<void> {
 
   adapter.onNavigate(() => {
     observer.reattach();
+    redirectShortsPage(blockShorts);
     pipeline.rescanAll();
   });
 
   subscribe((next) => {
+    blockShorts = shortsEnabled(next);
+    setShortsAttribute(blockShorts);
+    redirectShortsPage(blockShorts);
     pipeline.setContext(buildContext(next));
     pipeline.rescanAll();
   });
