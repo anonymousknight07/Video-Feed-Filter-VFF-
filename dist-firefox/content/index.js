@@ -19,11 +19,307 @@
 
   // src/shared/messages.ts
   function isMessage(x) {
-    return typeof x === "object" && x !== null && x.type === "VFF_GET_STATUS";
+    if (typeof x !== "object" || x === null) return false;
+    const type = x.type;
+    return type === "VFF_GET_STATUS" || type === "VFF_GET_CHANNEL";
   }
   var init_messages = __esm({
     "src/shared/messages.ts"() {
       "use strict";
+    }
+  });
+
+  // src/platforms/shared/card-state.ts
+  function setInert(card, on) {
+    for (const child of Array.from(card.children)) {
+      if (child.hasAttribute(UI_ATTR)) continue;
+      if (on) {
+        child.setAttribute("inert", "");
+        child.setAttribute(INERT_MARK, "");
+      } else if (child.hasAttribute(INERT_MARK)) {
+        child.removeAttribute("inert");
+        child.removeAttribute(INERT_MARK);
+      }
+    }
+  }
+  function removeRevealButton(card) {
+    for (const child of Array.from(card.children)) {
+      if (child.hasAttribute(UI_ATTR)) child.remove();
+    }
+  }
+  function addRevealButton(card, label) {
+    if (Array.from(card.children).some((c) => c.hasAttribute(UI_ATTR))) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "vff-reveal-btn";
+    button.setAttribute(UI_ATTR, "");
+    button.setAttribute("aria-label", label);
+    button.textContent = "Show";
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      card.dataset.vffRevealed = "1";
+      setInert(card, false);
+      button.remove();
+    });
+    card.appendChild(button);
+  }
+  function applyCardVerdict(card, verdict, revealLabel) {
+    if (!(card instanceof HTMLElement)) return;
+    if (verdict === "show") {
+      delete card.dataset.vffState;
+      delete card.dataset.vffRevealed;
+      setInert(card, false);
+      removeRevealButton(card);
+      return;
+    }
+    card.dataset.vffState = verdict;
+    if (verdict === "hide") {
+      setInert(card, false);
+      removeRevealButton(card);
+      return;
+    }
+    if (card.dataset.vffRevealed === void 0) {
+      setInert(card, true);
+      addRevealButton(card, revealLabel);
+    }
+  }
+  function textOf(el) {
+    return (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+  }
+  var UI_ATTR, INERT_MARK;
+  var init_card_state = __esm({
+    "src/platforms/shared/card-state.ts"() {
+      "use strict";
+      UI_ATTR = "data-vff-ui";
+      INERT_MARK = "data-vff-inert";
+    }
+  });
+
+  // src/platforms/shared/navigation.ts
+  function onUrlChange(callback) {
+    let last = location.href;
+    const fire = () => {
+      last = location.href;
+      callback();
+    };
+    const poll = () => {
+      if (location.href !== last) fire();
+    };
+    const nav = window.navigation;
+    nav?.addEventListener("navigatesuccess", fire);
+    window.addEventListener("popstate", fire);
+    const timer = window.setInterval(poll, 1e3);
+    return () => {
+      nav?.removeEventListener("navigatesuccess", fire);
+      window.removeEventListener("popstate", fire);
+      window.clearInterval(timer);
+    };
+  }
+  var init_navigation = __esm({
+    "src/platforms/shared/navigation.ts"() {
+      "use strict";
+    }
+  });
+
+  // src/platforms/instagram/selectors.ts
+  var IG_SELECTORS, IG_RESERVED_PATHS;
+  var init_selectors = __esm({
+    "src/platforms/instagram/selectors.ts"() {
+      "use strict";
+      IG_SELECTORS = {
+        /** One feed post or post page. */
+        card: "article",
+        /** The post header, which holds the account link. */
+        header: "header",
+        /** Elements that may hold the caption text. */
+        captionCandidates: 'h1, span[dir="auto"]',
+        /** A caption candidate inside any of these is not the caption (buttons, comments, links, times). */
+        captionExclude: 'header, button, [role="button"], ul, time, a',
+        /** Long-lived container for the feed. */
+        feedRoot: ["main"]
+      };
+      IG_RESERVED_PATHS = /* @__PURE__ */ new Set([
+        "explore",
+        "reels",
+        "reel",
+        "p",
+        "tv",
+        "stories",
+        "direct",
+        "accounts",
+        "about",
+        "legal",
+        "web"
+      ]);
+    }
+  });
+
+  // src/platforms/instagram/adapter.ts
+  function isElement(node) {
+    return typeof node === "object" && node !== null && node.nodeType === 1;
+  }
+  function outermostCard(card) {
+    let current = card;
+    let parent = current.parentElement?.closest(IG_SELECTORS.card) ?? null;
+    while (parent) {
+      current = parent;
+      parent = current.parentElement?.closest(IG_SELECTORS.card) ?? null;
+    }
+    return current;
+  }
+  function accountOf(card) {
+    const scope = card.querySelector(IG_SELECTORS.header) ?? card;
+    for (const link of Array.from(scope.querySelectorAll('a[href^="/"]'))) {
+      const match = PROFILE_HREF.exec(link.getAttribute("href") ?? "");
+      const first = match?.[1];
+      if (!first || IG_RESERVED_PATHS.has(first.toLowerCase())) continue;
+      const text = textOf(link);
+      if (text !== "") return text;
+    }
+    return "";
+  }
+  function captionOf(card, account) {
+    let best = "";
+    for (const el of Array.from(card.querySelectorAll(IG_SELECTORS.captionCandidates))) {
+      if (el.closest(IG_SELECTORS.captionExclude)) continue;
+      const text = textOf(el);
+      if (text.length > best.length) best = text;
+    }
+    if (account !== "" && best.toLowerCase().startsWith(account.toLowerCase())) {
+      best = best.slice(account.length).trim();
+    }
+    return best;
+  }
+  var HOSTS, PROFILE_HREF, instagramAdapter;
+  var init_adapter = __esm({
+    "src/platforms/instagram/adapter.ts"() {
+      "use strict";
+      init_card_state();
+      init_navigation();
+      init_selectors();
+      HOSTS = /* @__PURE__ */ new Set(["www.instagram.com", "instagram.com"]);
+      PROFILE_HREF = /^\/([A-Za-z0-9._]+)\/?$/;
+      instagramAdapter = {
+        name: "instagram",
+        siteKey: "instagram",
+        matches(url) {
+          return HOSTS.has(url.hostname);
+        },
+        getFeedRoot() {
+          for (const selector of IG_SELECTORS.feedRoot) {
+            const el = document.querySelector(selector);
+            if (el) return el;
+          }
+          return null;
+        },
+        isCard(el) {
+          return el.matches(IG_SELECTORS.card);
+        },
+        findCards(root) {
+          const found = /* @__PURE__ */ new Set();
+          if (isElement(root)) {
+            const containing = root.closest(IG_SELECTORS.card);
+            if (containing) found.add(outermostCard(containing));
+          }
+          for (const card of Array.from(root.querySelectorAll(IG_SELECTORS.card))) found.add(outermostCard(card));
+          return Array.from(found);
+        },
+        extract(card) {
+          const account = accountOf(card);
+          const caption = captionOf(card, account);
+          if (caption === "" && account === "") return null;
+          return { title: caption, channel: account === "" ? null : account };
+        },
+        apply(card, verdict) {
+          applyCardVerdict(card, verdict, "Show hidden post");
+        },
+        expectsCards(pathname) {
+          return pathname === "/";
+        },
+        onNavigate: onUrlChange
+      };
+    }
+  });
+
+  // src/platforms/x/selectors.ts
+  var X_SELECTORS;
+  var init_selectors2 = __esm({
+    "src/platforms/x/selectors.ts"() {
+      "use strict";
+      X_SELECTORS = {
+        /** A post. */
+        tweet: 'article[data-testid="tweet"]',
+        /** Timeline row wrapper that holds one post; hidden as a whole so no empty padded row remains. */
+        cell: '[data-testid="cellInnerDiv"]',
+        /** Post text. The first match inside a post is the post's own text (quoted text comes later). */
+        text: '[data-testid="tweetText"]',
+        /** Display name and @handle. */
+        user: '[data-testid="User-Name"]',
+        /** Long-lived column that holds the timeline; the sidebar is outside it and is never touched. */
+        feedRoot: ['[data-testid="primaryColumn"]', "main"]
+      };
+    }
+  });
+
+  // src/platforms/x/adapter.ts
+  function isElement2(node) {
+    return typeof node === "object" && node !== null && node.nodeType === 1;
+  }
+  function cardFor(tweet) {
+    return tweet.closest(X_SELECTORS.cell) ?? tweet;
+  }
+  var HOSTS2, xAdapter;
+  var init_adapter2 = __esm({
+    "src/platforms/x/adapter.ts"() {
+      "use strict";
+      init_card_state();
+      init_navigation();
+      init_selectors2();
+      HOSTS2 = /* @__PURE__ */ new Set(["x.com", "www.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com"]);
+      xAdapter = {
+        name: "x",
+        siteKey: "x",
+        matches(url) {
+          return HOSTS2.has(url.hostname);
+        },
+        getFeedRoot() {
+          for (const selector of X_SELECTORS.feedRoot) {
+            const el = document.querySelector(selector);
+            if (el) return el;
+          }
+          return null;
+        },
+        isCard(el) {
+          return el.matches(X_SELECTORS.tweet) || el.matches(X_SELECTORS.cell) && el.querySelector(X_SELECTORS.tweet) !== null;
+        },
+        findCards(root) {
+          const found = /* @__PURE__ */ new Set();
+          if (isElement2(root)) {
+            const tweet = root.closest(X_SELECTORS.tweet);
+            if (tweet) found.add(cardFor(tweet));
+            const cell = root.closest(X_SELECTORS.cell);
+            if (cell?.querySelector(X_SELECTORS.tweet)) found.add(cell);
+          }
+          for (const tweet of Array.from(root.querySelectorAll(X_SELECTORS.tweet))) found.add(cardFor(tweet));
+          return Array.from(found);
+        },
+        extract(card) {
+          const tweet = card.matches(X_SELECTORS.tweet) ? card : card.querySelector(X_SELECTORS.tweet);
+          if (!tweet) return null;
+          const title = textOf(tweet.querySelector(X_SELECTORS.text));
+          const user = textOf(tweet.querySelector(X_SELECTORS.user));
+          if (title === "" && user === "") return null;
+          return { title, channel: user === "" ? null : user };
+        },
+        apply(card, verdict) {
+          applyCardVerdict(card, verdict, "Show hidden post");
+        },
+        expectsCards(pathname) {
+          return pathname === "/home" || pathname === "/search" || /^\/[^/]+\/status\//.test(pathname);
+        },
+        onNavigate: onUrlChange
+      };
     }
   });
 
@@ -46,7 +342,7 @@
       window.clearInterval(timer);
     };
   }
-  var init_navigation = __esm({
+  var init_navigation2 = __esm({
     "src/platforms/youtube/navigation.ts"() {
       "use strict";
     }
@@ -54,7 +350,7 @@
 
   // src/platforms/youtube/selectors.ts
   var SELECTORS, CARD_SELECTOR;
-  var init_selectors = __esm({
+  var init_selectors3 = __esm({
     "src/platforms/youtube/selectors.ts"() {
       "use strict";
       SELECTORS = {
@@ -109,6 +405,14 @@
           // mobile (unverified)
           "ytm-badge-and-byline-renderer"
         ],
+        /** The video page's main player, title and channel (UNVERIFIED). */
+        watchPlayer: ["ytd-player", "#player"],
+        watchTitle: ["ytd-watch-metadata h1", "h1.ytd-watch-metadata", "#above-the-fold #title h1"],
+        watchChannel: [
+          "ytd-watch-metadata ytd-channel-name a",
+          "ytd-watch-metadata ytd-channel-name",
+          "#owner ytd-channel-name a"
+        ],
         /** Long-lived page container; the observer attaches here. */
         feedRoot: ["ytd-page-manager", "ytm-app"]
       };
@@ -117,7 +421,7 @@
   });
 
   // src/platforms/youtube/adapter.ts
-  function isElement(node) {
+  function isElement3(node) {
     return node.nodeType === 1;
   }
   function firstText(card, selectors) {
@@ -129,7 +433,7 @@
     }
     return null;
   }
-  function outermostCard(card) {
+  function outermostCard2(card) {
     let current = card;
     let parent = current.parentElement?.closest(CARD_SELECTOR) ?? null;
     while (parent) {
@@ -138,50 +442,16 @@
     }
     return current;
   }
-  function setInert(card, on) {
-    for (const child of Array.from(card.children)) {
-      if (child.hasAttribute(UI_ATTR)) continue;
-      if (on) {
-        child.setAttribute("inert", "");
-        child.setAttribute(INERT_MARK, "");
-      } else if (child.hasAttribute(INERT_MARK)) {
-        child.removeAttribute("inert");
-        child.removeAttribute(INERT_MARK);
-      }
-    }
-  }
-  function removeRevealButton(card) {
-    for (const child of Array.from(card.children)) {
-      if (child.hasAttribute(UI_ATTR)) child.remove();
-    }
-  }
-  function addRevealButton(card) {
-    if (Array.from(card.children).some((c) => c.hasAttribute(UI_ATTR))) return;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "vff-reveal-btn";
-    button.setAttribute(UI_ATTR, "");
-    button.setAttribute("aria-label", "Show hidden video");
-    button.textContent = "Show";
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      card.dataset.vffRevealed = "1";
-      setInert(card, false);
-      button.remove();
-    });
-    card.appendChild(button);
-  }
-  var UI_ATTR, INERT_MARK, youtubeAdapter;
-  var init_adapter = __esm({
+  var youtubeAdapter;
+  var init_adapter3 = __esm({
     "src/platforms/youtube/adapter.ts"() {
       "use strict";
-      init_navigation();
-      init_selectors();
-      UI_ATTR = "data-vff-ui";
-      INERT_MARK = "data-vff-inert";
+      init_card_state();
+      init_navigation2();
+      init_selectors3();
       youtubeAdapter = {
         name: "youtube",
+        siteKey: "youtube",
         matches(url) {
           return url.hostname === "www.youtube.com" || url.hostname === "m.youtube.com";
         },
@@ -197,12 +467,12 @@
         },
         findCards(root) {
           const found = /* @__PURE__ */ new Set();
-          if ("closest" in root && isElement(root)) {
+          if ("closest" in root && isElement3(root)) {
             const containing = root.closest(CARD_SELECTOR);
-            if (containing) found.add(outermostCard(containing));
+            if (containing) found.add(outermostCard2(containing));
           }
           for (const card of Array.from(root.querySelectorAll(CARD_SELECTOR))) {
-            found.add(outermostCard(card));
+            found.add(outermostCard2(card));
           }
           return Array.from(found);
         },
@@ -213,24 +483,26 @@
           return { title: title ?? "", channel };
         },
         apply(card, verdict) {
-          if (!(card instanceof HTMLElement)) return;
-          if (verdict === "show") {
-            delete card.dataset.vffState;
-            delete card.dataset.vffRevealed;
-            setInert(card, false);
-            removeRevealButton(card);
-            return;
+          applyCardVerdict(card, verdict, "Show hidden video");
+        },
+        expectsCards(pathname) {
+          return pathname === "/" || pathname === "/results" || pathname === "/watch" || pathname.startsWith("/feed/");
+        },
+        findWatchPlayer() {
+          if (location.pathname !== "/watch") return null;
+          for (const selector of SELECTORS.watchPlayer) {
+            const el = document.querySelector(selector);
+            if (el) return el;
           }
-          card.dataset.vffState = verdict;
-          if (verdict === "hide") {
-            setInert(card, false);
-            removeRevealButton(card);
-            return;
-          }
-          if (card.dataset.vffRevealed === void 0) {
-            setInert(card, true);
-            addRevealButton(card);
-          }
+          return null;
+        },
+        extractWatch() {
+          if (location.pathname !== "/watch") return null;
+          const root = document.documentElement;
+          const title = firstText(root, SELECTORS.watchTitle);
+          const channel = firstText(root, SELECTORS.watchChannel);
+          if (title === null && channel === null) return null;
+          return { title: title ?? "", channel };
         },
         onNavigate
       };
@@ -246,7 +518,9 @@
     "src/platforms/index.ts"() {
       "use strict";
       init_adapter();
-      ADAPTERS = [youtubeAdapter];
+      init_adapter2();
+      init_adapter3();
+      ADAPTERS = [youtubeAdapter, xAdapter, instagramAdapter];
     }
   });
 
@@ -269,7 +543,7 @@
   var init_constants = __esm({
     "src/shared/constants.ts"() {
       "use strict";
-      SCHEMA_VERSION = 1;
+      SCHEMA_VERSION = 2;
       STORAGE_KEY = "vffSettings";
       MAX_RULE_LENGTH = 200;
       MAX_RULES = 5e3;
@@ -286,6 +560,7 @@
         schemaVersion: SCHEMA_VERSION,
         enabled: true,
         blockShorts: false,
+        sites: { youtube: true, instagram: true, x: true },
         mode: "off",
         action: "hide",
         defaultMatch: "phrase",
@@ -304,6 +579,15 @@
     "src/storage/migrate.ts"() {
       "use strict";
       init_constants();
+    }
+  });
+
+  // src/core/types.ts
+  var SITE_KEYS;
+  var init_types = __esm({
+    "src/core/types.ts"() {
+      "use strict";
+      SITE_KEYS = ["youtube", "instagram", "x"];
     }
   });
 
@@ -339,7 +623,23 @@
   }
   function sanitizeStrings(raw) {
     if (!Array.isArray(raw)) return [];
-    return raw.filter((s) => typeof s === "string" && s.length <= MAX_RULE_LENGTH).slice(0, MAX_RULES);
+    const out = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const s of raw) {
+      if (out.length >= MAX_RULES) break;
+      if (typeof s !== "string" || s.length > MAX_RULE_LENGTH) continue;
+      const n = normalize(s);
+      if (n === "" || seen.has(n)) continue;
+      seen.add(n);
+      out.push(s);
+    }
+    return out;
+  }
+  function sanitizeSites(raw) {
+    const o = isRecord(raw) ? raw : {};
+    const out = { ...DEFAULTS.sites };
+    for (const key of SITE_KEYS) out[key] = typeof o[key] === "boolean" ? o[key] : true;
+    return out;
   }
   function sanitizeSettings(raw) {
     const o = isRecord(raw) ? raw : {};
@@ -348,6 +648,7 @@
       schemaVersion: SCHEMA_VERSION,
       enabled: typeof o.enabled === "boolean" ? o.enabled : DEFAULTS.enabled,
       blockShorts: typeof o.blockShorts === "boolean" ? o.blockShorts : DEFAULTS.blockShorts,
+      sites: sanitizeSites(o.sites),
       mode: oneOf(o.mode, MODES, DEFAULTS.mode),
       action: oneOf(o.action, ACTIONS, DEFAULTS.action),
       defaultMatch,
@@ -364,6 +665,7 @@
     "src/storage/schema.ts"() {
       "use strict";
       init_normalize();
+      init_types();
       init_constants();
       init_defaults();
       MODES = ["off", "block", "focus"];
@@ -449,8 +751,9 @@
   function normalizeAll(values) {
     return values.map(normalize).filter((v) => v !== "");
   }
-  function buildContext(settings) {
-    const mode = settings.enabled ? settings.mode : "off";
+  function buildContext(settings, site) {
+    const siteOn = site === void 0 || settings.sites[site];
+    const mode = settings.enabled && siteOn ? settings.mode : "off";
     return {
       mode,
       action: settings.action,
@@ -652,6 +955,87 @@
     }
   });
 
+  // src/content/watch.ts
+  function createWatchGuard(adapter, initial) {
+    let ctx = initial;
+    let blocking = false;
+    let revealedKey = null;
+    let current = null;
+    const pauseAll = () => {
+      document.querySelectorAll("video").forEach((v) => {
+        if (!v.paused) v.pause();
+      });
+    };
+    document.addEventListener(
+      "play",
+      () => {
+        if (blocking) pauseAll();
+      },
+      true
+    );
+    function clear() {
+      blocking = false;
+      if (!current) return;
+      current.player.removeAttribute("data-vff-player");
+      current.cover.remove();
+      current = null;
+    }
+    function block(player, verdict, key) {
+      if (current && current.player !== player) clear();
+      blocking = true;
+      pauseAll();
+      player.setAttribute("data-vff-player", verdict);
+      if (current) return;
+      const cover = document.createElement("div");
+      cover.className = "vff-player-cover";
+      cover.setAttribute(UI_ATTR2, "");
+      const message = document.createElement("p");
+      message.textContent = "Blocked by Video Feed Filter";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "vff-reveal-btn";
+      button.textContent = "Show video";
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        revealedKey = key;
+        clear();
+      });
+      cover.append(message, button);
+      player.appendChild(cover);
+      current = { player, cover };
+    }
+    function check() {
+      const player = adapter.findWatchPlayer?.() ?? null;
+      const text = adapter.extractWatch?.() ?? null;
+      if (!player || !text || ctx.mode !== "block") {
+        clear();
+        return;
+      }
+      const key = `${text.title}|${text.channel ?? ""}`;
+      const verdict = decide(ctx, text);
+      if (verdict === "show" || key === revealedKey) {
+        clear();
+        return;
+      }
+      block(player, verdict, key);
+    }
+    return {
+      setContext(next) {
+        ctx = next;
+      },
+      check
+    };
+  }
+  var UI_ATTR2;
+  var init_watch = __esm({
+    "src/content/watch.ts"() {
+      "use strict";
+      init_decide();
+      UI_ATTR2 = "data-vff-ui";
+    }
+  });
+
   // src/content/shorts.ts
   function shortsEnabled(settings) {
     return settings.enabled && settings.blockShorts;
@@ -682,23 +1066,22 @@
       init_context();
       init_observer();
       init_pipeline();
+      init_watch();
       init_shorts();
       function domReady() {
         if (document.readyState !== "loading") return Promise.resolve();
         return new Promise((resolve) => document.addEventListener("DOMContentLoaded", () => resolve(), { once: true }));
       }
-      function expectsCards() {
-        const p = location.pathname;
-        return p === "/" || p === "/results" || p === "/watch" || p.startsWith("/feed/");
-      }
       async function main() {
         const adapter = pickAdapter(location);
         if (adapter === null) return;
         const settings = await getSettings();
-        let blockShorts = shortsEnabled(settings);
+        const isYoutube = adapter.siteKey === "youtube";
+        let blockShorts = isYoutube && shortsEnabled(settings) && settings.sites.youtube;
         setShortsAttribute(blockShorts);
         redirectShortsPage(blockShorts);
-        const pipeline = createPipeline(adapter, buildContext(settings));
+        const pipeline = createPipeline(adapter, buildContext(settings, adapter.siteKey));
+        const watchGuard = createWatchGuard(adapter, buildContext(settings, adapter.siteKey));
         await domReady();
         pipeline.rescanAll();
         const observer = createFeedObserver(
@@ -711,22 +1094,36 @@
           observer.reattach();
           redirectShortsPage(blockShorts);
           pipeline.rescanAll();
+          watchGuard.check();
         });
         subscribe((next) => {
-          blockShorts = shortsEnabled(next);
+          blockShorts = isYoutube && shortsEnabled(next) && next.sites.youtube;
           setShortsAttribute(blockShorts);
           redirectShortsPage(blockShorts);
-          pipeline.setContext(buildContext(next));
+          const ctx = buildContext(next, adapter.siteKey);
+          pipeline.setContext(ctx);
+          watchGuard.setContext(ctx);
           pipeline.rescanAll();
+          watchGuard.check();
         });
+        if (adapter.findWatchPlayer) {
+          watchGuard.check();
+          window.setInterval(() => watchGuard.check(), 800);
+        }
         chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           if (sender.id !== chrome.runtime.id) return;
           if (!isMessage(message)) return;
+          if (message.type === "VFF_GET_CHANNEL") {
+            const channel = adapter.extractWatch?.()?.channel ?? null;
+            const reply = { type: "VFF_CHANNEL", channel: channel && channel.length <= 200 ? channel : null };
+            sendResponse(reply);
+            return;
+          }
           const response = { type: "VFF_STATUS", hidden: pipeline.hiddenCount() };
           sendResponse(response);
         });
         window.setTimeout(() => {
-          if (expectsCards() && adapter.findCards(document).length === 0) {
+          if (adapter.expectsCards?.(location.pathname) && adapter.findCards(document).length === 0) {
             console.warn("[VFF] no cards found; selectors may be outdated");
           }
         }, 6e3);

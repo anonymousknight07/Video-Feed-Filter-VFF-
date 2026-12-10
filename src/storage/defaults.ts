@@ -5,6 +5,7 @@ export const DEFAULTS: Settings = {
   schemaVersion: SCHEMA_VERSION,
   enabled: true,
   blockShorts: false,
+  sites: { youtube: true, instagram: true, x: true },
   mode: 'off',
   action: 'hide',
   defaultMatch: 'phrase',

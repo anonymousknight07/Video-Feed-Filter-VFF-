@@ -12,6 +12,10 @@ export function migrate(stored: Record<string, unknown>): Record<string, unknown
     // Pre-release shape: no master switch. Default it on.
     if (typeof out.enabled !== 'boolean') out.enabled = true;
   }
+  if (v < 2) {
+    // Instagram and X support: existing users keep every site switched on.
+    out.sites = { youtube: true, instagram: true, x: true };
+  }
   out.schemaVersion = SCHEMA_VERSION;
   return out;
 }

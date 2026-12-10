@@ -4,7 +4,7 @@
 
 **Block unwanted videos. Keep the topics you care about.**
 
-Video Feed Filter is a Chrome extension that cleans up your YouTube feed using words that *you* choose. Use it to dodge spoilers ("Avengers Doomsday", "GTA VI"), cut out topics you are sick of, or flip it around and see **only** the topics you want. Everything runs on your computer: no accounts, no tracking, no network requests.
+Video Feed Filter is a Chrome extension that cleans up your YouTube, Instagram and X feeds using words that *you* choose. Use it to dodge spoilers ("Avengers Doomsday", "GTA VI"), cut out topics you are sick of, or flip it around and see **only** the topics you want. Everything runs on your computer: no accounts, no tracking, no network requests.
 
 > Independent project. Not affiliated with, endorsed by, or sponsored by YouTube or Google.
 
@@ -19,6 +19,7 @@ Video Feed Filter is a Chrome extension that cleans up your YouTube feed using w
 | **Block Shorts** | Removes Shorts shelves, Shorts videos in feeds and search, and the Shorts menu entry. Shorts links open as normal videos. |
 | **Community posts** | The "Latest YouTube posts" cards are filtered by the same words. |
 | **Smart matching** | Ignores capitals, punctuation and accents. `GTA VI`, `gta-vi` and `#GTAVI` are one rule. |
+| **Instagram and X** | Posts on instagram.com and x.com / twitter.com are matched on their text or caption and account name, using the same word lists. Each site has its own on/off switch in the popup. Selectors for both sites are unverified; see `src/platforms/x/selectors.ts` and `src/platforms/instagram/selectors.ts`. |
 | **Live** | Videos that load as you scroll are filtered automatically. Changes in the popup apply to open tabs instantly. |
 
 ## Install (from source)

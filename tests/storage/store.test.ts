@@ -158,10 +158,30 @@ describe('install and migration', () => {
     };
     await runMigration();
     const s = await getSettings();
-    expect(s.schemaVersion).toBe(1);
+    expect(s.schemaVersion).toBe(2);
     expect(s.enabled).toBe(true);
     expect(s.mode).toBe('block');
     expect(s.blockRules).toHaveLength(1);
     expect(s.rulesVersion).toBe(7);
+  });
+});
+
+describe('per-site switches (schema 2)', () => {
+  it('defaults every site to on', async () => {
+    expect((await getSettings()).sites).toEqual({ youtube: true, instagram: true, x: true });
+  });
+
+  it('migrates a version 1 object: sites on, rules untouched', async () => {
+    fake.data[STORAGE_KEY] = { schemaVersion: 1, enabled: true, mode: 'block', blockRules: [], focusRules: [], rulesVersion: 3 };
+    await runMigration();
+    const s = await getSettings();
+    expect(s.schemaVersion).toBe(2);
+    expect(s.sites).toEqual({ youtube: true, instagram: true, x: true });
+    expect(s.rulesVersion).toBe(3);
+  });
+
+  it('keeps a switched-off site and repairs a bad value to on', () => {
+    const s = sanitizeSettings({ sites: { youtube: false, instagram: 'no' } });
+    expect(s.sites).toEqual({ youtube: false, instagram: true, x: true });
   });
 });

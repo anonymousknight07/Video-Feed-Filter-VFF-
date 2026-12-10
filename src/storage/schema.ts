@@ -1,5 +1,5 @@
 import { normalize } from '../core/normalize';
-import type { Action, MatchStrategy, Mode, Rule } from '../core/types';
+import { SITE_KEYS, type Action, type MatchStrategy, type Mode, type Rule, type SiteKey } from '../core/types';
 import { MAX_RULE_LENGTH, MAX_RULES, SCHEMA_VERSION } from '../shared/constants';
 import { DEFAULTS } from './defaults';
 
@@ -7,6 +7,7 @@ export interface Settings {
   schemaVersion: number;
   enabled: boolean; // master switch
   blockShorts: boolean; // hide Shorts shelves, cards and nav entries; redirect /shorts/ pages
+  sites: Record<SiteKey, boolean>; // per-site on/off; rules are shared by all sites
   mode: Mode;
   action: Action;
   defaultMatch: MatchStrategy;
@@ -72,6 +73,14 @@ function sanitizeStrings(raw: unknown): string[] {
   return out;
 }
 
+/** Per-site switches: a missing or non-boolean value means on, so upgrades behave as before. */
+function sanitizeSites(raw: unknown): Record<SiteKey, boolean> {
+  const o = isRecord(raw) ? raw : {};
+  const out = { ...DEFAULTS.sites };
+  for (const key of SITE_KEYS) out[key] = typeof o[key] === 'boolean' ? o[key] : true;
+  return out;
+}
+
 /** Merge with defaults and drop any field of the wrong type. Never throws. */
 export function sanitizeSettings(raw: unknown): Settings {
   const o = isRecord(raw) ? raw : {};
@@ -80,6 +89,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     schemaVersion: SCHEMA_VERSION,
     enabled: typeof o.enabled === 'boolean' ? o.enabled : DEFAULTS.enabled,
     blockShorts: typeof o.blockShorts === 'boolean' ? o.blockShorts : DEFAULTS.blockShorts,
+    sites: sanitizeSites(o.sites),
     mode: oneOf(o.mode, MODES, DEFAULTS.mode),
     action: oneOf(o.action, ACTIONS, DEFAULTS.action),
     defaultMatch,

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Video Feed Filter",
-  "version": "0.1.0",
-  "description": "Hide or blur YouTube videos, Shorts and posts by keyword, or switch to Focus Mode to see only the topics you care about.",
+  "version": "0.2.0",
+  "description": "Hide or blur YouTube, Instagram and X posts by keyword, or switch to Focus Mode to see only the topics you care about.",
   "minimum_chrome_version": "120",
   "icons": {
     "16": "icons/icon16.png",
@@ -19,7 +19,13 @@
   "permissions": ["storage"],
   "content_scripts": [
     {
-      "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*",
+        "https://www.instagram.com/*",
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
       "js": ["content/index.js"],
       "css": ["content/styles.css"],
       "run_at": "document_start"

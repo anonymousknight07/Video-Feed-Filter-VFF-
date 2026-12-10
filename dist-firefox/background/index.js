@@ -36,7 +36,7 @@
   var init_constants = __esm({
     "src/shared/constants.ts"() {
       "use strict";
-      SCHEMA_VERSION = 1;
+      SCHEMA_VERSION = 2;
       STORAGE_KEY = "vffSettings";
       MAX_RULE_LENGTH = 200;
       MAX_RULES = 5e3;
@@ -53,6 +53,7 @@
         schemaVersion: SCHEMA_VERSION,
         enabled: true,
         blockShorts: false,
+        sites: { youtube: true, instagram: true, x: true },
         mode: "off",
         action: "hide",
         defaultMatch: "phrase",
@@ -73,6 +74,9 @@
     if (v < 1) {
       if (typeof out.enabled !== "boolean") out.enabled = true;
     }
+    if (v < 2) {
+      out.sites = { youtube: true, instagram: true, x: true };
+    }
     out.schemaVersion = SCHEMA_VERSION;
     return out;
   }
@@ -80,6 +84,15 @@
     "src/storage/migrate.ts"() {
       "use strict";
       init_constants();
+    }
+  });
+
+  // src/core/types.ts
+  var SITE_KEYS;
+  var init_types = __esm({
+    "src/core/types.ts"() {
+      "use strict";
+      SITE_KEYS = ["youtube", "instagram", "x"];
     }
   });
 
@@ -115,7 +128,23 @@
   }
   function sanitizeStrings(raw) {
     if (!Array.isArray(raw)) return [];
-    return raw.filter((s) => typeof s === "string" && s.length <= MAX_RULE_LENGTH).slice(0, MAX_RULES);
+    const out = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const s of raw) {
+      if (out.length >= MAX_RULES) break;
+      if (typeof s !== "string" || s.length > MAX_RULE_LENGTH) continue;
+      const n = normalize(s);
+      if (n === "" || seen.has(n)) continue;
+      seen.add(n);
+      out.push(s);
+    }
+    return out;
+  }
+  function sanitizeSites(raw) {
+    const o = isRecord(raw) ? raw : {};
+    const out = { ...DEFAULTS.sites };
+    for (const key of SITE_KEYS) out[key] = typeof o[key] === "boolean" ? o[key] : true;
+    return out;
   }
   function sanitizeSettings(raw) {
     const o = isRecord(raw) ? raw : {};
@@ -124,6 +153,7 @@
       schemaVersion: SCHEMA_VERSION,
       enabled: typeof o.enabled === "boolean" ? o.enabled : DEFAULTS.enabled,
       blockShorts: typeof o.blockShorts === "boolean" ? o.blockShorts : DEFAULTS.blockShorts,
+      sites: sanitizeSites(o.sites),
       mode: oneOf(o.mode, MODES, DEFAULTS.mode),
       action: oneOf(o.action, ACTIONS, DEFAULTS.action),
       defaultMatch,
@@ -140,6 +170,7 @@
     "src/storage/schema.ts"() {
       "use strict";
       init_normalize();
+      init_types();
       init_constants();
       init_defaults();
       MODES = ["off", "block", "focus"];

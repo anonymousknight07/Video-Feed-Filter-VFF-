@@ -3,6 +3,10 @@ export type Mode = 'off' | 'block' | 'focus';
 export type Action = 'hide' | 'blur';
 export type Verdict = 'show' | Action;
 
+/** The sites the extension can filter. One adapter per site. */
+export type SiteKey = 'youtube' | 'instagram' | 'x';
+export const SITE_KEYS: readonly SiteKey[] = ['youtube', 'instagram', 'x'];
+
 /** A rule as stored and edited by the user. */
 export interface Rule {
   id: string;

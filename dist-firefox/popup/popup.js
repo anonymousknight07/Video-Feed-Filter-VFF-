@@ -17,11 +17,30 @@
     }
   };
 
+  // src/core/normalize.ts
+  function normalize(input) {
+    let s = input.normalize("NFKC").toLowerCase();
+    s = s.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "");
+    s = s.replace(/['‘’`]/g, "");
+    s = s.replace(/[^\p{L}\p{N}]+/gu, " ");
+    return s.trim();
+  }
+  var init_normalize = __esm({
+    "src/core/normalize.ts"() {
+      "use strict";
+    }
+  });
+
   // src/shared/messages.ts
   function isStatusResponse(x) {
     if (typeof x !== "object" || x === null) return false;
     const r = x;
     return r.type === "VFF_STATUS" && typeof r.hidden === "number" && Number.isFinite(r.hidden);
+  }
+  function isChannelResponse(x) {
+    if (typeof x !== "object" || x === null) return false;
+    const r = x;
+    return r.type === "VFF_CHANNEL" && (r.channel === null || typeof r.channel === "string" && r.channel.length <= 200);
   }
   var init_messages = __esm({
     "src/shared/messages.ts"() {
@@ -34,7 +53,7 @@
   var init_constants = __esm({
     "src/shared/constants.ts"() {
       "use strict";
-      SCHEMA_VERSION = 1;
+      SCHEMA_VERSION = 2;
       STORAGE_KEY = "vffSettings";
       MAX_RULE_LENGTH = 200;
       MAX_RULES = 5e3;
@@ -51,6 +70,7 @@
         schemaVersion: SCHEMA_VERSION,
         enabled: true,
         blockShorts: false,
+        sites: { youtube: true, instagram: true, x: true },
         mode: "off",
         action: "hide",
         defaultMatch: "phrase",
@@ -64,25 +84,20 @@
     }
   });
 
-  // src/core/normalize.ts
-  function normalize(input) {
-    let s = input.normalize("NFKC").toLowerCase();
-    s = s.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "");
-    s = s.replace(/['‘’`]/g, "");
-    s = s.replace(/[^\p{L}\p{N}]+/gu, " ");
-    return s.trim();
-  }
-  var init_normalize = __esm({
-    "src/core/normalize.ts"() {
-      "use strict";
-    }
-  });
-
   // src/storage/migrate.ts
   var init_migrate = __esm({
     "src/storage/migrate.ts"() {
       "use strict";
       init_constants();
+    }
+  });
+
+  // src/core/types.ts
+  var SITE_KEYS;
+  var init_types = __esm({
+    "src/core/types.ts"() {
+      "use strict";
+      SITE_KEYS = ["youtube", "instagram", "x"];
     }
   });
 
@@ -118,7 +133,23 @@
   }
   function sanitizeStrings(raw) {
     if (!Array.isArray(raw)) return [];
-    return raw.filter((s) => typeof s === "string" && s.length <= MAX_RULE_LENGTH).slice(0, MAX_RULES);
+    const out = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const s of raw) {
+      if (out.length >= MAX_RULES) break;
+      if (typeof s !== "string" || s.length > MAX_RULE_LENGTH) continue;
+      const n = normalize(s);
+      if (n === "" || seen.has(n)) continue;
+      seen.add(n);
+      out.push(s);
+    }
+    return out;
+  }
+  function sanitizeSites(raw) {
+    const o = isRecord(raw) ? raw : {};
+    const out = { ...DEFAULTS.sites };
+    for (const key of SITE_KEYS) out[key] = typeof o[key] === "boolean" ? o[key] : true;
+    return out;
   }
   function sanitizeSettings(raw) {
     const o = isRecord(raw) ? raw : {};
@@ -127,6 +158,7 @@
       schemaVersion: SCHEMA_VERSION,
       enabled: typeof o.enabled === "boolean" ? o.enabled : DEFAULTS.enabled,
       blockShorts: typeof o.blockShorts === "boolean" ? o.blockShorts : DEFAULTS.blockShorts,
+      sites: sanitizeSites(o.sites),
       mode: oneOf(o.mode, MODES, DEFAULTS.mode),
       action: oneOf(o.action, ACTIONS, DEFAULTS.action),
       defaultMatch,
@@ -143,6 +175,7 @@
     "src/storage/schema.ts"() {
       "use strict";
       init_normalize();
+      init_types();
       init_constants();
       init_defaults();
       MODES = ["off", "block", "focus"];
@@ -214,6 +247,26 @@
       return { [key]: next };
     });
   }
+  async function addChannel(name) {
+    const trimmed = name.trim().replace(/\s+/g, " ");
+    const normalized = normalize(trimmed);
+    if (normalized === "") return { ok: false, reason: "empty" };
+    if (trimmed.length > MAX_RULE_LENGTH) return { ok: false, reason: "too_long" };
+    const current = await getSettings();
+    if (current.blockedChannels.some((c) => normalize(c) === normalized)) return { ok: false, reason: "duplicate" };
+    if (current.blockedChannels.length >= MAX_RULES) return { ok: false, reason: "too_many" };
+    const settings = await write(
+      sanitizeSettings({
+        ...current,
+        blockedChannels: [trimmed, ...current.blockedChannels],
+        rulesVersion: current.rulesVersion + 1
+      })
+    );
+    return { ok: true, settings };
+  }
+  async function removeChannel(name) {
+    return updateSettings((s) => ({ blockedChannels: s.blockedChannels.filter((c) => c !== name) }));
+  }
   async function setMatchStrategy(match) {
     return updateSettings((s) => ({
       defaultMatch: match,
@@ -246,7 +299,9 @@
     }
     if (settings.mode === "block") {
       const n2 = settings.blockRules.filter((r) => r.enabled).length;
-      return { text: `Block Mode on \xB7 ${plural(n2, "keyword", "keywords")}${suffix}`, dot: "on" };
+      const channels = settings.blockedChannels.length;
+      const channelText = channels > 0 ? ` \xB7 ${plural(channels, "channel", "channels")}` : "";
+      return { text: `Block Mode on \xB7 ${plural(n2, "keyword", "keywords")}${channelText}${suffix}`, dot: "on" };
     }
     const n = settings.focusRules.filter((r) => r.enabled).length;
     if (n === 0) {
@@ -281,6 +336,7 @@
   // src/popup/popup.ts
   var require_popup = __commonJS({
     "src/popup/popup.ts"() {
+      init_normalize();
       init_messages();
       init_defaults();
       init_store();
@@ -296,6 +352,16 @@
         block: byId("blockToggle"),
         focus: byId("focusToggle"),
         shorts: byId("shortsToggle"),
+        siteYoutube: byId("siteYoutube"),
+        siteInstagram: byId("siteInstagram"),
+        siteX: byId("siteX"),
+        channelSection: byId("channelSection"),
+        channelForm: byId("channelForm"),
+        channelInput: byId("channelInput"),
+        channelError: byId("channelError"),
+        channelList: byId("channelList"),
+        channelEmpty: byId("channelEmpty"),
+        blockThis: byId("blockThisChannel"),
         form: byId("addForm"),
         input: byId("keywordInput"),
         label: byId("inputLabel"),
@@ -312,7 +378,16 @@
         undoText: byId("undoText"),
         undoButton: byId("undoButton")
       };
-      var state = { settings: DEFAULTS, error: "", banner: "", hidden: null, supported: true, undo: null };
+      var state = {
+        settings: DEFAULTS,
+        error: "",
+        banner: "",
+        hidden: null,
+        supported: true,
+        undo: null,
+        channelError: "",
+        currentChannel: null
+      };
       function render() {
         const { settings } = state;
         const kind = activeKind(settings);
@@ -322,6 +397,9 @@
         els.block.checked = settings.mode === "block";
         els.focus.checked = settings.mode === "focus";
         els.shorts.checked = settings.blockShorts;
+        els.siteYoutube.checked = settings.sites.youtube;
+        els.siteInstagram.checked = settings.sites.instagram;
+        els.siteX.checked = settings.sites.x;
         els.action.value = settings.action;
         els.match.value = settings.defaultMatch;
         els.label.textContent = labelFor(kind);
@@ -347,6 +425,29 @@
         );
         els.empty.hidden = rules.length > 0;
         els.empty.textContent = emptyTextFor(kind);
+        els.channelSection.hidden = kind !== "block";
+        els.channelError.textContent = state.channelError;
+        els.channelList.replaceChildren(
+          ...settings.blockedChannels.map((name) => {
+            const li = document.createElement("li");
+            const text = document.createElement("span");
+            text.className = "text";
+            text.textContent = name;
+            text.title = name;
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.textContent = "\xD7";
+            remove.setAttribute("aria-label", `Unblock channel ${name}`);
+            remove.addEventListener("click", () => void onRemoveChannel(name));
+            li.append(text, remove);
+            return li;
+          })
+        );
+        els.channelEmpty.hidden = settings.blockedChannels.length > 0;
+        const current = state.currentChannel;
+        const alreadyBlocked = current !== null && settings.blockedChannels.some((c) => normalize(c) === normalize(current));
+        els.blockThis.hidden = current === null || alreadyBlocked;
+        els.blockThis.textContent = current === null ? "" : `Block this channel: ${current}`;
         els.undoBar.hidden = state.undo === null;
         if (state.undo) els.undoText.textContent = `Removed \u201C${state.undo.rule.text}\u201D`;
         const status = statusFor(settings, state.supported ? state.hidden : null);
@@ -381,6 +482,27 @@
         els.input.value = "";
         render();
         els.input.focus();
+        scheduleStatusRefresh();
+      }
+      async function onAddChannel(name) {
+        const result = await save(() => addChannel(name));
+        if (!result) return;
+        if (!result.ok) {
+          state.channelError = errorText(result.reason);
+          render();
+          els.channelInput.focus();
+          return;
+        }
+        state.channelError = "";
+        state.settings = result.settings;
+        els.channelInput.value = "";
+        render();
+        scheduleStatusRefresh();
+      }
+      async function onRemoveChannel(name) {
+        const next = await save(() => removeChannel(name));
+        if (next) state.settings = next;
+        render();
         scheduleStatusRefresh();
       }
       async function onRemove(kind, rule) {
@@ -429,9 +551,16 @@
           if (!isStatusResponse(response)) throw new Error("bad response");
           state.hidden = response.hidden;
           state.supported = true;
+          try {
+            const reply = await chrome.tabs.sendMessage(tab.id, { type: "VFF_GET_CHANNEL" });
+            state.currentChannel = isChannelResponse(reply) ? reply.channel : null;
+          } catch {
+            state.currentChannel = null;
+          }
         } catch {
           state.hidden = null;
           state.supported = false;
+          state.currentChannel = null;
         }
         render();
       }
@@ -454,6 +583,14 @@
       els.block.addEventListener("change", () => void change({ mode: els.block.checked ? "block" : "off" }));
       els.focus.addEventListener("change", () => void change({ mode: els.focus.checked ? "focus" : "off" }));
       els.shorts.addEventListener("change", () => void change({ blockShorts: els.shorts.checked }));
+      var siteToggles = [
+        [els.siteYoutube, "youtube"],
+        [els.siteInstagram, "instagram"],
+        [els.siteX, "x"]
+      ];
+      for (const [input, site] of siteToggles) {
+        input.addEventListener("change", () => void change({ sites: { ...state.settings.sites, [site]: input.checked } }));
+      }
       els.action.addEventListener("change", () => void change({ action: els.action.value === "blur" ? "blur" : "hide" }));
       els.match.addEventListener("change", () => {
         const v = els.match.value;
@@ -463,6 +600,19 @@
           render();
           scheduleStatusRefresh();
         });
+      });
+      els.channelForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        void onAddChannel(els.channelInput.value);
+      });
+      els.channelInput.addEventListener("input", () => {
+        if (state.channelError) {
+          state.channelError = "";
+          els.channelError.textContent = "";
+        }
+      });
+      els.blockThis.addEventListener("click", () => {
+        if (state.currentChannel !== null) void onAddChannel(state.currentChannel);
       });
       els.undoButton.addEventListener("click", () => void onUndo());
       subscribe((next) => {

@@ -29,6 +29,9 @@ const els = {
   block: byId<HTMLInputElement>('blockToggle'),
   focus: byId<HTMLInputElement>('focusToggle'),
   shorts: byId<HTMLInputElement>('shortsToggle'),
+  siteYoutube: byId<HTMLInputElement>('siteYoutube'),
+  siteInstagram: byId<HTMLInputElement>('siteInstagram'),
+  siteX: byId<HTMLInputElement>('siteX'),
   channelSection: byId<HTMLElement>('channelSection'),
   channelForm: byId<HTMLFormElement>('channelForm'),
   channelInput: byId<HTMLInputElement>('channelInput'),
@@ -92,6 +95,9 @@ function render(): void {
   els.block.checked = settings.mode === 'block';
   els.focus.checked = settings.mode === 'focus';
   els.shorts.checked = settings.blockShorts;
+  els.siteYoutube.checked = settings.sites.youtube;
+  els.siteInstagram.checked = settings.sites.instagram;
+  els.siteX.checked = settings.sites.x;
   els.action.value = settings.action;
   els.match.value = settings.defaultMatch;
 
@@ -296,6 +302,14 @@ els.master.addEventListener('change', () => void change({ enabled: els.master.ch
 els.block.addEventListener('change', () => void change({ mode: els.block.checked ? 'block' : 'off' }));
 els.focus.addEventListener('change', () => void change({ mode: els.focus.checked ? 'focus' : 'off' }));
 els.shorts.addEventListener('change', () => void change({ blockShorts: els.shorts.checked }));
+const siteToggles = [
+  [els.siteYoutube, 'youtube'],
+  [els.siteInstagram, 'instagram'],
+  [els.siteX, 'x'],
+] as const;
+for (const [input, site] of siteToggles) {
+  input.addEventListener('change', () => void change({ sites: { ...state.settings.sites, [site]: input.checked } }));
+}
 els.action.addEventListener('change', () => void change({ action: els.action.value === 'blur' ? 'blur' : 'hide' }));
 els.match.addEventListener('change', () => {
   const v = els.match.value;

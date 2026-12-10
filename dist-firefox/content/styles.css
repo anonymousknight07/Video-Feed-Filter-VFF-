@@ -59,3 +59,42 @@ html[data-vff-shorts] ytd-mini-guide-entry-renderer[aria-label="Shorts"],
 html[data-vff-shorts] ytm-pivot-bar-item-renderer:has(.pivot-shorts) {
   display: none !important;
 }
+
+/* Watch-page guard: covers the main player of a blocked video. */
+[data-vff-player] {
+  position: relative;
+}
+
+[data-vff-player] > :not([data-vff-ui]) {
+  pointer-events: none;
+}
+
+[data-vff-player="blur"] > :not([data-vff-ui]) {
+  filter: blur(40px);
+}
+
+.vff-player-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #fff;
+  font: 500 15px/1.4 system-ui, sans-serif;
+}
+
+[data-vff-player="hide"] > .vff-player-cover {
+  background: #111;
+}
+
+.vff-player-cover p {
+  margin: 0;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.vff-player-cover .vff-reveal-btn {
+  position: static;
+}

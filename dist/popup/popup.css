@@ -130,6 +130,11 @@ body:not(.mode-block):not(.mode-focus) .row button { background: var(--muted); }
   color: var(--accent); font-weight: 600; cursor: pointer;
 }
 
+.sites { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 6px; padding: 8px 0 0; border: 0; border-top: 1px solid var(--line); }
+.sites legend { padding: 0; font-size: 12px; opacity: 0.75; }
+.sites label { display: flex; align-items: center; gap: 6px; min-height: 28px; margin: 0; cursor: pointer; }
+.sites input { width: 16px; height: 16px; }
+
 .shorts { display: flex; align-items: center; gap: 8px; min-height: 32px; margin-bottom: 4px; cursor: pointer; }
 .shorts input { width: 18px; height: 18px; accent-color: var(--block); }
 

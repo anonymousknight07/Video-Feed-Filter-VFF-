@@ -1,10 +1,8 @@
 import type { CardText, Verdict } from '../../core/types';
 import type { PlatformAdapter } from '../types';
+import { applyCardVerdict } from '../shared/card-state';
 import { onNavigate } from './navigation';
 import { CARD_SELECTOR, SELECTORS } from './selectors';
-
-const UI_ATTR = 'data-vff-ui';
-const INERT_MARK = 'data-vff-inert';
 
 function isElement(node: Node): node is Element {
   return node.nodeType === 1;
@@ -35,46 +33,9 @@ function outermostCard(card: Element): Element {
   return current;
 }
 
-/** Blurred content must not be focusable or read aloud, or the spoiler leaks. */
-function setInert(card: HTMLElement, on: boolean): void {
-  for (const child of Array.from(card.children)) {
-    if (child.hasAttribute(UI_ATTR)) continue;
-    if (on) {
-      child.setAttribute('inert', '');
-      child.setAttribute(INERT_MARK, '');
-    } else if (child.hasAttribute(INERT_MARK)) {
-      child.removeAttribute('inert');
-      child.removeAttribute(INERT_MARK);
-    }
-  }
-}
-
-function removeRevealButton(card: HTMLElement): void {
-  for (const child of Array.from(card.children)) {
-    if (child.hasAttribute(UI_ATTR)) child.remove();
-  }
-}
-
-function addRevealButton(card: HTMLElement): void {
-  if (Array.from(card.children).some((c) => c.hasAttribute(UI_ATTR))) return;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'vff-reveal-btn';
-  button.setAttribute(UI_ATTR, '');
-  button.setAttribute('aria-label', 'Show hidden video');
-  button.textContent = 'Show';
-  button.addEventListener('click', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    card.dataset.vffRevealed = '1';
-    setInert(card, false);
-    button.remove();
-  });
-  card.appendChild(button);
-}
-
 export const youtubeAdapter: PlatformAdapter = {
   name: 'youtube',
+  siteKey: 'youtube',
 
   matches(url) {
     return url.hostname === 'www.youtube.com' || url.hostname === 'm.youtube.com';
@@ -112,25 +73,11 @@ export const youtubeAdapter: PlatformAdapter = {
   },
 
   apply(card, verdict: Verdict) {
-    if (!(card instanceof HTMLElement)) return;
-    if (verdict === 'show') {
-      delete card.dataset.vffState;
-      delete card.dataset.vffRevealed;
-      setInert(card, false);
-      removeRevealButton(card);
-      return;
-    }
-    card.dataset.vffState = verdict;
-    if (verdict === 'hide') {
-      setInert(card, false);
-      removeRevealButton(card);
-      return;
-    }
-    // blur
-    if (card.dataset.vffRevealed === undefined) {
-      setInert(card, true);
-      addRevealButton(card);
-    }
+    applyCardVerdict(card, verdict, 'Show hidden video');
+  },
+
+  expectsCards(pathname) {
+    return pathname === '/' || pathname === '/results' || pathname === '/watch' || pathname.startsWith('/feed/');
   },
 
   findWatchPlayer() {
